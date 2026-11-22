@@ -42,7 +42,10 @@ export function inBounds(p: LatLng, b: Bounds): boolean {
 
 /** Flat-earth projection to km, accurate enough for UK-scale segments. */
 function toKm(p: LatLng, origin: LatLng) {
-  return { x: (p.lng - origin.lng) * 111 * Math.cos(rad(origin.lat)), y: (p.lat - origin.lat) * 111 };
+  return {
+    x: (p.lng - origin.lng) * 111 * Math.cos(rad(origin.lat)),
+    y: (p.lat - origin.lat) * 111,
+  };
 }
 
 /** Distance from p to segment a-b, and how far along a-b (0..1) the closest point sits. */
@@ -59,7 +62,10 @@ export function gridKey(p: LatLng, cell = 0.01): string {
   return `${Math.floor(p.lat / cell)}:${Math.floor(p.lng / cell)}`;
 }
 
-export function nearest<T extends LatLng>(from: LatLng, items: T[]): { item: T; km: number } | undefined {
+export function nearest<T extends LatLng>(
+  from: LatLng,
+  items: T[]
+): { item: T; km: number } | undefined {
   let best: { item: T; km: number } | undefined;
   for (const item of items) {
     const km = haversineKm(from, item);

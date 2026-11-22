@@ -1,4 +1,4 @@
-import { type LatLng, boundsAround, haversineKm, inBounds, toSegment } from "./geo.ts";
+import { boundsAround, haversineKm, inBounds, type LatLng, toSegment } from "./geo.ts";
 import type { Place } from "./places.ts";
 
 export interface Stop {
@@ -16,7 +16,12 @@ export interface Stop {
  * Box prefilter, then point-to-segment distance. No road graph: straight-line
  * corridor, so treat distances as a guide.
  */
-export function stopsAlong(start: LatLng, end: LatLng, places: Place[], corridorKm: number): Stop[] {
+export function stopsAlong(
+  start: LatLng,
+  end: LatLng,
+  places: Place[],
+  corridorKm: number
+): Stop[] {
   const box = boundsAround([start, end], corridorKm);
   const total = haversineKm(start, end);
   const out: Stop[] = [];

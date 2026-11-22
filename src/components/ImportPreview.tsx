@@ -15,7 +15,10 @@ interface Props {
 export function ImportPreview({ label, found, places, visited, onConfirm, onCancel }: Props) {
   const fresh = [...found.keys()].filter((id) => !visited[id]);
   return (
-    <section aria-labelledby="preview-h" className={`${card} flex flex-col gap-3 ring-2 ring-emerald-700`}>
+    <section
+      aria-labelledby="preview-h"
+      className={`${card} flex flex-col gap-3 ring-2 ring-emerald-700`}
+    >
       <h2 id="preview-h" className="font-semibold text-slate-900">
         {label}: {fresh.length} new places found
       </h2>

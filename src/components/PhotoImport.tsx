@@ -20,7 +20,9 @@ export function PhotoImport({ places, onFound }: Props) {
     const { default: exifr } = await import("exifr");
     const stops: Stop[] = [];
     for (const file of files) {
-      const meta = await exifr.parse(file, ["GPSLatitude", "GPSLongitude", "DateTimeOriginal"]).catch(() => null);
+      const meta = await exifr
+        .parse(file, ["GPSLatitude", "GPSLongitude", "DateTimeOriginal"])
+        .catch(() => null);
       if (meta?.latitude == null || meta?.longitude == null) continue;
       const taken: unknown = meta.DateTimeOriginal;
       stops.push({
@@ -39,7 +41,8 @@ export function PhotoImport({ places, onFound }: Props) {
         Import from photos
       </h2>
       <p className="text-sm text-slate-700">
-        Pick photos from days out. Their location tags show where you were. On iPhone tap Options and turn Location on.
+        Pick photos from days out. Their location tags show where you were. On iPhone tap Options
+        and turn Location on.
       </p>
       <label className={`${primary} cursor-pointer focus-within:outline-2`}>
         <Images size={16} aria-hidden="true" />

@@ -42,7 +42,9 @@ export function TimelineWizard({ places, onFound }: Props) {
     try {
       const stops = parseTimeline(JSON.parse(await file.text()));
       if (!stops) {
-        setStatus("This is not a Timeline export. Export from the Google Maps app on your phone, not Takeout.");
+        setStatus(
+          "This is not a Timeline export. Export from the Google Maps app on your phone, not Takeout."
+        );
         return;
       }
       setStatus(`Found ${stops.length} stops. Matching against places...`);
@@ -61,7 +63,8 @@ export function TimelineWizard({ places, onFound }: Props) {
       <p className="text-sm text-slate-700">
         Your file never leaves this device. We only read places you stopped at, not your routes.
       </p>
-      <div role="group" aria-label="Phone type" className="grid grid-cols-2 gap-2">
+      <fieldset className="grid grid-cols-2 gap-2">
+        <legend className="sr-only">Phone type</legend>
         {(["android", "ios"] as const).map((p) => (
           <button
             key={p}
@@ -69,13 +72,15 @@ export function TimelineWizard({ places, onFound }: Props) {
             aria-pressed={platform === p}
             onClick={() => setPlatform(p)}
             className={`min-h-11 rounded-xl text-sm font-semibold ring-1 focus-visible:outline-2 focus-visible:outline-emerald-700 ${
-              platform === p ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-800 ring-slate-300"
+              platform === p
+                ? "bg-slate-900 text-white ring-slate-900"
+                : "bg-white text-slate-800 ring-slate-300"
             }`}
           >
             {p === "android" ? "Android" : "iPhone"}
           </button>
         ))}
-      </div>
+      </fieldset>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-800">
         {STEPS[platform].map((s) => (
           <li key={s}>{s}</li>
@@ -83,7 +88,12 @@ export function TimelineWizard({ places, onFound }: Props) {
       </ol>
       <div className="flex flex-wrap gap-2">
         {platform === "android" && (
-          <a className={ghost} href="https://www.google.com/maps/timeline" target="_blank" rel="noopener noreferrer">
+          <a
+            className={ghost}
+            href="https://www.google.com/maps/timeline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <ExternalLink size={16} aria-hidden="true" />
             Open Timeline
           </a>
@@ -103,7 +113,8 @@ export function TimelineWizard({ places, onFound }: Props) {
         </label>
       </div>
       <p className="text-xs text-slate-600">
-        No Export option? Turn Timeline on in Google Maps first. It only records from the day it is on.
+        No Export option? Turn Timeline on in Google Maps first. It only records from the day it is
+        on.
       </p>
       <p role="status" className="text-sm text-slate-800 empty:hidden">
         {status}

@@ -31,5 +31,12 @@ const loaders: Record<PackId, () => Promise<{ default: (string | number)[][] }>>
 
 export async function loadPack(pack: PackId): Promise<Place[]> {
   const { default: rows } = await loaders[pack]();
-  return (rows as Row[]).map(([id, name, lat, lng, url]) => ({ id: `${pack}:${id}`, pack, name, lat, lng, url }));
+  return (rows as Row[]).map(([id, name, lat, lng, url]) => ({
+    id: `${pack}:${id}`,
+    pack,
+    name,
+    lat,
+    lng,
+    url,
+  }));
 }

@@ -1,4 +1,4 @@
-import { type LatLng, gridKey, haversineKm } from "./geo.ts";
+import { gridKey, haversineKm, type LatLng } from "./geo.ts";
 import type { Place } from "./places.ts";
 import type { Visit } from "./state.ts";
 
