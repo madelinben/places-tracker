@@ -8,7 +8,7 @@ import { Trip } from "./components/Trip.tsx";
 import { haversineKm, type LatLng, nearest } from "./lib/geo.ts";
 import type { Detail } from "./lib/mapTheme.ts";
 import { loadPack, PACKS, type PackId, type Place } from "./lib/places.ts";
-import { EMPTY, parsePlacesData, type PlacesData } from "./lib/state.ts";
+import { EMPTY, type PlacesData, parsePlacesData } from "./lib/state.ts";
 import { type BeforeExport, load, save } from "./lib/storage.ts";
 
 const KEY = "places-tracker";
@@ -27,8 +27,16 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   const [tab, setTab] = useState<Tab>("map");
   const [data, setData] = useState<PlacesData>(EMPTY);
   const [ready, setReady] = useState(false);
-  const [packs, setPacks] = useState<Record<PackId, Place[]>>({ nt: [], eh: [], rhs: [], museum: [], town: [] });
-  const [enabled, setEnabled] = useState(() => new Set<PackId>(PACKS.filter((p) => p.id !== "museum").map((p) => p.id)));
+  const [packs, setPacks] = useState<Record<PackId, Place[]>>({
+    nt: [],
+    eh: [],
+    rhs: [],
+    museum: [],
+    town: [],
+  });
+  const [enabled, setEnabled] = useState(
+    () => new Set<PackId>(PACKS.filter((p) => p.id !== "museum").map((p) => p.id))
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [route, setRoute] = useState<[LatLng, LatLng]>();
   const [status, setStatus] = useState("");
@@ -37,7 +45,8 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   useEffect(() => {
     setData(parsePlacesData(load<unknown>(KEY, null)) ?? EMPTY);
     setReady(true);
-    for (const { id } of PACKS) loadPack(id).then((places) => setPacks((prev) => ({ ...prev, [id]: places })));
+    for (const { id } of PACKS)
+      loadPack(id).then((places) => setPacks((prev) => ({ ...prev, [id]: places })));
   }, []);
 
   const all = useMemo(() => PACKS.flatMap((p) => packs[p.id]), [packs]);
@@ -63,7 +72,11 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
         update({ ...data, home: here });
         const near = checkin ? nearest(here, all) : undefined;
         if (near && haversineKm(here, near.item) <= CHECKIN_KM && !data.visited[near.item.id]) {
-          update({ ...data, home: here, visited: { ...data.visited, [near.item.id]: { date: today(), via: "checkin" } } });
+          update({
+            ...data,
+            home: here,
+            visited: { ...data.visited, [near.item.id]: { date: today(), via: "checkin" } },
+          });
           setStatus(`Checked in at ${near.item.name}.`);
         }
       },
@@ -135,16 +148,21 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
                   }}
                 />
               )}
-              {tab === "data" && <DataTab data={data} places={all} onChange={update} beforeExport={beforeExport} />}
+              {tab === "data" && (
+                <DataTab data={data} places={all} onChange={update} beforeExport={beforeExport} />
+              )}
               <p className="mt-6 text-xs text-slate-600">
-                Place data © OpenStreetMap contributors (ODbL). Not affiliated with the National Trust, English Heritage or
-                the RHS.
+                Place data © OpenStreetMap contributors (ODbL). Not affiliated with the National
+                Trust, English Heritage or the RHS.
               </p>
             </div>
           </div>
         )}
       </div>
-      <nav aria-label="Places tracker" className="grid grid-cols-4 gap-1 border-t border-slate-200 bg-white p-1.5">
+      <nav
+        aria-label="Places tracker"
+        className="grid grid-cols-4 gap-1 border-t border-slate-200 bg-white p-1.5"
+      >
         {TABS.map(({ id, label, Icon }) => (
           <button
             key={id}

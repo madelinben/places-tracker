@@ -17,7 +17,15 @@ interface Props {
 
 const PAGE = 60;
 
-export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVisit, onLocate }: Props) {
+export function Places({
+  packs,
+  enabled,
+  visited,
+  from,
+  onTogglePack,
+  onToggleVisit,
+  onLocate,
+}: Props) {
   const [q, setQ] = useState("");
   const [unvisitedOnly, setUnvisitedOnly] = useState(true);
   const [shown, setShown] = useState(PAGE);
@@ -57,7 +65,10 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
                   aria-valuemax={100}
                   className="mt-2 block h-2 overflow-hidden rounded-full bg-slate-200"
                 >
-                  <span className="block h-full" style={{ width: `${pct}%`, background: pack.colour }} />
+                  <span
+                    className="block h-full"
+                    style={{ width: `${pct}%`, background: pack.colour }}
+                  />
                 </span>
               </button>
             </li>
@@ -78,7 +89,12 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
           className={`${field} min-w-0 flex-1`}
         />
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-800">
-          <input type="checkbox" className="size-5" checked={unvisitedOnly} onChange={(e) => setUnvisitedOnly(e.target.checked)} />
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={unvisitedOnly}
+            onChange={(e) => setUnvisitedOnly(e.target.checked)}
+          />
           Not visited
         </label>
         <button type="button" onClick={onLocate} className={ghost}>
@@ -87,7 +103,10 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
         </button>
       </div>
       <p className="text-sm text-slate-700">
-        {from ? "Nearest first, from your location." : "A to Z. Tap Where next? to sort by distance."} {rows.length} places.
+        {from
+          ? "Nearest first, from your location."
+          : "A to Z. Tap Where next? to sort by distance."}{" "}
+        {rows.length} places.
       </p>
 
       <ul className="flex flex-col gap-1.5">
@@ -95,7 +114,10 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
           const done = !!visited[place.id];
           const pack = PACKS.find((p) => p.id === place.pack);
           return (
-            <li key={place.id} className="flex items-center gap-3 rounded-xl bg-white p-2 pr-3 ring-1 ring-slate-200">
+            <li
+              key={place.id}
+              className="flex items-center gap-3 rounded-xl bg-white p-2 pr-3 ring-1 ring-slate-200"
+            >
               <button
                 type="button"
                 aria-pressed={done}
@@ -104,13 +126,23 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
                 className="flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-emerald-700"
                 style={{ color: pack?.colour }}
               >
-                {done ? <Check size={22} aria-hidden="true" /> : <Circle size={22} aria-hidden="true" />}
+                {done ? (
+                  <Check size={22} aria-hidden="true" />
+                ) : (
+                  <Circle size={22} aria-hidden="true" />
+                )}
               </button>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-slate-900">{place.name}</span>
+                <span className="block truncate text-sm font-semibold text-slate-900">
+                  {place.name}
+                </span>
                 <span className="text-xs text-slate-600">{pack?.label}</span>
               </span>
-              {from && <span className="shrink-0 text-xs font-semibold text-slate-700">{Math.round(km)} km</span>}
+              {from && (
+                <span className="shrink-0 text-xs font-semibold text-slate-700">
+                  {Math.round(km)} km
+                </span>
+              )}
             </li>
           );
         })}

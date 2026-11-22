@@ -14,7 +14,11 @@ test("bounds contain padded points only", () => {
 });
 
 test("segment distance and progress", () => {
-  const { km, t } = toSegment({ lat: 52.01, lng: -1.5 }, { lat: 52, lng: -2 }, { lat: 52, lng: -1 });
+  const { km, t } = toSegment(
+    { lat: 52.01, lng: -1.5 },
+    { lat: 52, lng: -2 },
+    { lat: 52, lng: -1 }
+  );
   assert.ok(km > 1 && km < 1.2, String(km));
   assert.ok(Math.abs(t - 0.5) < 0.01);
 });

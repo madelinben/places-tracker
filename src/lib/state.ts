@@ -35,12 +35,19 @@ export interface PackProgress {
   total: number;
 }
 
-export function progress(pack: PackId, places: Place[], visited: PlacesData["visited"]): PackProgress {
+export function progress(
+  pack: PackId,
+  places: Place[],
+  visited: PlacesData["visited"]
+): PackProgress {
   return { pack, total: places.length, done: places.filter((p) => visited[p.id]).length };
 }
 
 /** Merge new visits without overwriting existing (manual dates win). */
-export function mergeVisits(visited: PlacesData["visited"], found: Map<string, Visit>): PlacesData["visited"] {
+export function mergeVisits(
+  visited: PlacesData["visited"],
+  found: Map<string, Visit>
+): PlacesData["visited"] {
   const next = { ...visited };
   for (const [id, v] of found) next[id] ??= v;
   return next;

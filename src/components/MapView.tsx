@@ -64,7 +64,10 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           clusterRadius: 36,
           clusterMaxZoom: 10,
         });
-        map.addSource("pt-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        map.addSource("pt-route", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
         map.addLayer({
           id: "pt-route",
           type: "line",
@@ -76,14 +79,23 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           type: "circle",
           source: "pt-places",
           filter: ["has", "point_count"],
-          paint: { "circle-color": "#334155", "circle-radius": 16, "circle-stroke-width": 3, "circle-stroke-color": "#fff" },
+          paint: {
+            "circle-color": "#334155",
+            "circle-radius": 16,
+            "circle-stroke-width": 3,
+            "circle-stroke-color": "#fff",
+          },
         });
         map.addLayer({
           id: "pt-cluster-count",
           type: "symbol",
           source: "pt-places",
           filter: ["has", "point_count"],
-          layout: { "text-field": "{point_count_abbreviated}", "text-size": 12, "text-font": ["Noto Sans Bold"] },
+          layout: {
+            "text-field": "{point_count_abbreviated}",
+            "text-size": 12,
+            "text-font": ["Noto Sans Bold"],
+          },
           paint: { "text-color": "#fff" },
         });
         map.addLayer({
@@ -94,7 +106,12 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           paint: {
             "circle-radius": ["case", ["==", ["get", "visited"], 1], 9, 6],
             "circle-color": ["case", ["==", ["get", "visited"], 1], ["get", "colour"], "#ffffff"],
-            "circle-stroke-color": ["case", ["==", ["get", "visited"], 1], "#ffffff", ["get", "colour"]],
+            "circle-stroke-color": [
+              "case",
+              ["==", ["get", "visited"], 1],
+              "#ffffff",
+              ["get", "colour"],
+            ],
             "circle-stroke-width": 3,
           },
         });
@@ -106,8 +123,12 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           map?.easeTo({ center: e.lngLat, zoom: (map.getZoom() ?? 5) + 2 });
         });
         for (const l of ["pt-pins", "pt-clusters"]) {
-          map.on("mouseenter", l, () => map && (map.getCanvas().style.cursor = "pointer"));
-          map.on("mouseleave", l, () => map && (map.getCanvas().style.cursor = ""));
+          map.on("mouseenter", l, () => {
+            if (map) map.getCanvas().style.cursor = "pointer";
+          });
+          map.on("mouseleave", l, () => {
+            if (map) map.getCanvas().style.cursor = "";
+          });
         }
         mapRef.current = map;
         setReady(true);
@@ -125,7 +146,8 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
   }, [ready, theme, detail]);
 
   useEffect(() => {
-    if (ready) mapRef.current?.getSource<GeoJSONSource>("pt-places")?.setData(toGeoJson(places, visited));
+    if (ready)
+      mapRef.current?.getSource<GeoJSONSource>("pt-places")?.setData(toGeoJson(places, visited));
   }, [ready, places, visited]);
 
   useEffect(() => {
@@ -142,7 +164,13 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
     const lngs = coordinates.map((c) => c[0]);
     const lats = coordinates.map((c) => c[1]);
     map.resize(); // container was display:none until this render
-    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 60 });
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 60 }
+    );
   }, [ready, route]);
 
   return (

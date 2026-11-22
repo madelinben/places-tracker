@@ -38,22 +38,49 @@ export function Trip({ towns, candidates, visited, onShow }: Props) {
         </h2>
         <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
           From
-          <input className={field} list="trip-towns" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input
+            className={field}
+            list="trip-towns"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
           To
-          <input className={field} list="trip-towns" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input
+            className={field}
+            list="trip-towns"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
           Max detour from the route: {corridor} km
-          <input type="range" min={3} max={50} value={corridor} onChange={(e) => setCorridor(Number(e.target.value))} />
+          <input
+            type="range"
+            min={3}
+            max={50}
+            value={corridor}
+            onChange={(e) => setCorridor(Number(e.target.value))}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
           Stops: {max}
-          <input type="range" min={1} max={20} value={max} onChange={(e) => setMax(Number(e.target.value))} />
+          <input
+            type="range"
+            min={1}
+            max={20}
+            value={max}
+            onChange={(e) => setMax(Number(e.target.value))}
+          />
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-800">
-          <input type="checkbox" className="size-5" checked={showVisited} onChange={(e) => setShowVisited(e.target.checked)} />
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={showVisited}
+            onChange={(e) => setShowVisited(e.target.checked)}
+          />
           Include places I have visited
         </label>
         {a && b && (
@@ -77,14 +104,21 @@ export function Trip({ towns, candidates, visited, onShow }: Props) {
                 {i + 1}. {s.place.name}
               </p>
               <p className="text-xs text-slate-600">
-                about {Math.round(s.alongKm)} km from {a.name}, {Math.round(s.offKm)} km off the line
+                about {Math.round(s.alongKm)} km from {a.name}, {Math.round(s.offKm)} km off the
+                line
               </p>
             </li>
           ))}
-          {stops.length === 0 && <li className="text-sm text-slate-700">No places in that corridor. Widen the detour.</li>}
+          {stops.length === 0 && (
+            <li className="text-sm text-slate-700">
+              No places in that corridor. Widen the detour.
+            </li>
+          )}
         </ol>
       )}
-      <p className="text-xs text-slate-600">Straight-line corridor, not road distance. Check the route before you set off.</p>
+      <p className="text-xs text-slate-600">
+        Straight-line corridor, not road distance. Check the route before you set off.
+      </p>
     </div>
   );
 }

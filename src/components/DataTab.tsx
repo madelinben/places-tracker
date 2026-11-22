@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Detail } from "../lib/mapTheme.ts";
 import type { Place } from "../lib/places.ts";
-import { mergeVisits, parsePlacesData, type PlacesData, type Visit } from "../lib/state.ts";
+import { mergeVisits, type PlacesData, parsePlacesData, type Visit } from "../lib/state.ts";
 import type { BeforeExport } from "../lib/storage.ts";
 import { DataBackup } from "./DataBackup.tsx";
 import { ImportPreview } from "./ImportPreview.tsx";
