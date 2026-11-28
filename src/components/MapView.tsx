@@ -20,7 +20,7 @@ interface Props {
 async function loadMaplibre() {
   const maplibregl = await import("maplibre-gl");
   await import("maplibre-gl/dist/maplibre-gl.css");
-  return maplibregl.default;
+  return maplibregl;
 }
 
 function toGeoJson(places: Place[], visited: PlacesData["visited"]) {
