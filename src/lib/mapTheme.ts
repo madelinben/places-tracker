@@ -80,7 +80,9 @@ function hidden(id: string, type: string, detail: Detail): boolean {
   return has(id, /minor|service|link|path|street|rail|building|boundary_3|park_outline|poi/);
 }
 
-function colourFor(id: string, type: string, p: Palette): [string, string] | null {
+type PaintKey = Parameters<MaplibreMap["setPaintProperty"]>[1];
+
+function colourFor(id: string, type: string, p: Palette): [PaintKey, string] | null {
   if (type === "background") return ["background-color", p.background];
   if (type === "symbol") return ["text-color", p.text];
   if (type === "fill") {
