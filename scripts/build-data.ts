@@ -17,6 +17,11 @@ const operatedBy = (match: string) => select(`?o rdfs:label "${match}"@en. { ?m 
 const WD = {
   nt: select("{ ?m wdt:P127 wd:Q333515 } UNION { ?m wdt:P137 wd:Q333515 }"),
   eh: operatedBy("English Heritage"),
+  cadw: operatedBy("Cadw"),
+  hes: operatedBy("Historic Environment Scotland"),
+  nts: operatedBy("National Trust for Scotland"),
+  rspb: operatedBy("Royal Society for the Protection of Birds"),
+  woodland: operatedBy("Woodland Trust"),
   museum: select("?m wdt:P31/wdt:P279* wd:Q33506; wdt:P17 wd:Q145."),
 };
 
@@ -50,6 +55,12 @@ const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.pr
 const OSM = {
   nt: 'nwr(area.uk)["name"]["website"~"nationaltrust\\\\.org\\\\.uk/visit/"];',
   eh: 'nwr(area.uk)["operator"~"^English Heritage"]["name"];',
+  cadw: 'nwr(area.uk)["operator"~"^Cadw"]["name"];',
+  hes: 'nwr(area.uk)["operator"~"^Historic (Environment )?Scotland"]["name"];',
+  nts: 'nwr(area.uk)["operator"~"^National Trust for Scotland"]["name"];',
+  rspb: 'nwr(area.uk)["operator"~"^(RSPB|Royal Society for the Protection of Birds)"]["name"]["leisure"="nature_reserve"];',
+  wt: 'nwr(area.uk)["operator"~"Wildlife Trust"]["name"]["leisure"="nature_reserve"];',
+  woodland: 'nwr(area.uk)["operator"~"^Woodland Trust"]["name"];',
   town: 'node(area.uk)["name"]["place"~"^(city|town)$"]["population"];',
 };
 
@@ -130,7 +141,8 @@ const write = (pack: string, rows: Row[]) => {
 
 if (wanted("rhs")) write("rhs", RHS);
 if (wanted("museum")) write("museum", merge(await wikidata(WD.museum)));
-for (const pack of ["nt", "eh"] as const) {
+for (const pack of ["nt", "eh", "cadw", "hes", "nts", "rspb", "woodland"] as const) {
   if (wanted(pack)) write(pack, merge(await osm(pack), await wikidata(WD[pack])));
 }
+if (wanted("wt")) write("wt", merge(await osm("wt")));
 if (wanted("town")) write("town", await osm("town"));

@@ -4,11 +4,11 @@ import { DataTab } from "./components/DataTab.tsx";
 import { MapView } from "./components/MapView.tsx";
 import { PlaceSheet } from "./components/PlaceSheet.tsx";
 import { Places } from "./components/Places.tsx";
-import { Trip } from "./components/Trip.tsx";
-import { haversineKm, type LatLng, nearest } from "./lib/geo.ts";
+import { Trip, type RouteView } from "./components/Trip.tsx";
+import { haversineKm, nearest } from "./lib/geo.ts";
 import type { Detail } from "./lib/mapTheme.ts";
 import { loadPack, PACKS, type PackId, type Place } from "./lib/places.ts";
-import { EMPTY, parsePlacesData, type PlacesData } from "./lib/state.ts";
+import { EMPTY, parsePlacesData, type PlacesData, type Visit } from "./lib/state.ts";
 import { type BeforeExport, load, save } from "./lib/storage.ts";
 
 const KEY = "places-tracker";
@@ -27,10 +27,10 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   const [tab, setTab] = useState<Tab>("map");
   const [data, setData] = useState<PlacesData>(EMPTY);
   const [ready, setReady] = useState(false);
-  const [packs, setPacks] = useState<Record<PackId, Place[]>>({ nt: [], eh: [], rhs: [], museum: [], town: [] });
+  const [packs, setPacks] = useState(() => Object.fromEntries(PACKS.map((p) => [p.id, [] as Place[]])) as Record<PackId, Place[]>);
   const [enabled, setEnabled] = useState(() => new Set<PackId>(PACKS.filter((p) => p.id !== "museum").map((p) => p.id)));
   const [selected, setSelected] = useState<string | null>(null);
-  const [route, setRoute] = useState<[LatLng, LatLng]>();
+  const [route, setRoute] = useState<RouteView>();
   const [status, setStatus] = useState("");
 
   // Browser-only state: read after mount to avoid SSR hydration mismatch.
@@ -54,6 +54,18 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
     if (visited[place.id]) delete visited[place.id];
     else visited[place.id] = { date: today(), via: "manual" };
     update({ ...data, visited });
+  }
+
+  function toggleWant(place: Place) {
+    const want = { ...data.want };
+    if (want[place.id]) delete want[place.id];
+    else want[place.id] = true;
+    update({ ...data, want });
+  }
+
+  function editVisit(id: string, patch: Partial<Visit>) {
+    const v = data.visited[id];
+    if (v) update({ ...data, visited: { ...data.visited, [id]: { ...v, ...patch } } });
   }
 
   function locate(checkin = false) {
@@ -85,7 +97,8 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
             visited={data.visited}
             theme={data.theme}
             detail={data.detail as Detail}
-            route={route}
+            route={route?.points}
+            stops={route?.stops}
             onSelect={setSelected}
           />
           <button
@@ -99,6 +112,9 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
             <PlaceSheet
               place={selectedPlace}
               visit={data.visited[selectedPlace.id]}
+              wanted={!!data.want[selectedPlace.id]}
+              onWant={() => toggleWant(selectedPlace)}
+              onEdit={(patch) => editVisit(selectedPlace.id, patch)}
               onToggle={() => toggleVisit(selectedPlace)}
               onClose={() => setSelected(null)}
             />
@@ -113,6 +129,13 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
                   enabled={enabled}
                   visited={data.visited}
                   from={data.home}
+                  memberships={data.memberships}
+                  onToggleMember={(id) =>
+                    update({
+                      ...data,
+                      memberships: data.memberships.includes(id) ? data.memberships.filter((m) => m !== id) : [...data.memberships, id],
+                    })
+                  }
                   onTogglePack={(id) =>
                     setEnabled((prev) => {
                       const next = new Set(prev);
@@ -127,8 +150,14 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
               {tab === "trip" && (
                 <Trip
                   towns={packs.town}
-                  candidates={visible}
-                  visited={data.visited}
+                  all={all}
+                  data={data}
+                  onChange={update}
+                  onMarkVisited={(ids) => {
+                    const visited = { ...data.visited };
+                    for (const id of ids) visited[id] ??= { date: today(), via: "manual" };
+                    update({ ...data, visited });
+                  }}
                   onShow={(r) => {
                     setRoute(r);
                     setTab("map");

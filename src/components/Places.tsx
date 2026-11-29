@@ -10,6 +10,8 @@ interface Props {
   enabled: Set<PackId>;
   visited: PlacesData["visited"];
   from?: LatLng;
+  memberships: PackId[];
+  onToggleMember: (id: PackId) => void;
   onTogglePack: (id: PackId) => void;
   onToggleVisit: (place: Place) => void;
   onLocate: () => void;
@@ -17,7 +19,7 @@ interface Props {
 
 const PAGE = 60;
 
-export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVisit, onLocate }: Props) {
+export function Places({ packs, enabled, visited, from, memberships, onToggleMember, onTogglePack, onToggleVisit, onLocate }: Props) {
   const [q, setQ] = useState("");
   const [unvisitedOnly, setUnvisitedOnly] = useState(true);
   const [shown, setShown] = useState(PAGE);
@@ -29,8 +31,15 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
     .map((place) => ({ place, km: from ? haversineKm(from, place) : 0 }))
     .sort((a, b) => (from ? a.km - b.km : a.place.name.localeCompare(b.place.name)));
 
+  const year = String(new Date().getFullYear());
+  const thisYear = Object.values(visited).filter((v) => v.date.startsWith(year)).length;
+  const total = Object.keys(visited).length;
+
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm font-semibold text-slate-800">
+        {total} visited in total, {thisYear} in {year}.
+      </p>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {PACKS.map((pack) => {
           const { done, total } = progress(pack.id, packs[pack.id] ?? [], visited);
@@ -60,6 +69,10 @@ export function Places({ packs, enabled, visited, from, onTogglePack, onToggleVi
                   <span className="block h-full" style={{ width: `${pct}%`, background: pack.colour }} />
                 </span>
               </button>
+              <label className="mt-1 flex min-h-8 items-center gap-2 px-1 text-xs font-semibold text-slate-700">
+                <input type="checkbox" className="size-4" checked={memberships.includes(pack.id)} onChange={() => onToggleMember(pack.id)} />
+                I'm a member (planner prefers these)
+              </label>
             </li>
           );
         })}

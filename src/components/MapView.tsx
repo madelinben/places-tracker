@@ -13,7 +13,9 @@ interface Props {
   visited: PlacesData["visited"];
   theme: string;
   detail: Detail;
-  route?: [LatLng, LatLng];
+  route?: LatLng[];
+  /** numbered markers along the route */
+  stops?: Place[];
   onSelect: (id: string) => void;
 }
 
@@ -34,7 +36,7 @@ function toGeoJson(places: Place[], visited: PlacesData["visited"]) {
   };
 }
 
-export function MapView({ places, visited, theme, detail, route, onSelect }: Props) {
+export function MapView({ places, visited, theme, detail, route, stops, onSelect }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MaplibreMap | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -65,6 +67,7 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           clusterMaxZoom: 10,
         });
         map.addSource("pt-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        map.addSource("pt-stops", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({
           id: "pt-route",
           type: "line",
@@ -98,6 +101,19 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
             "circle-stroke-width": 3,
           },
         });
+        map.addLayer({
+          id: "pt-stops",
+          type: "circle",
+          source: "pt-stops",
+          paint: { "circle-radius": 12, "circle-color": "#6d28d9", "circle-stroke-width": 2, "circle-stroke-color": "#fff" },
+        });
+        map.addLayer({
+          id: "pt-stop-n",
+          type: "symbol",
+          source: "pt-stops",
+          layout: { "text-field": "{n}", "text-size": 12, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
+          paint: { "text-color": "#fff" },
+        });
         map.on("click", "pt-pins", (e) => {
           const id = e.features?.[0]?.properties?.id;
           if (typeof id === "string") onSelectRef.current(id);
@@ -127,6 +143,18 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
   useEffect(() => {
     if (ready) mapRef.current?.getSource<GeoJSONSource>("pt-places")?.setData(toGeoJson(places, visited));
   }, [ready, places, visited]);
+
+  useEffect(() => {
+    if (!ready) return;
+    mapRef.current?.getSource<GeoJSONSource>("pt-stops")?.setData({
+      type: "FeatureCollection",
+      features: (stops ?? []).map((p, i) => ({
+        type: "Feature" as const,
+        properties: { n: i + 1 },
+        geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
+      })),
+    });
+  }, [ready, stops]);
 
   useEffect(() => {
     const map = mapRef.current;

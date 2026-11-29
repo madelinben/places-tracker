@@ -5,6 +5,12 @@ export const PACKS = [
   { id: "eh", label: "English Heritage", colour: "#b71c1c" },
   { id: "rhs", label: "RHS Gardens", colour: "#ad1457" },
   { id: "museum", label: "Museums", colour: "#1565c0" },
+  { id: "cadw", label: "Cadw", colour: "#c62828" },
+  { id: "hes", label: "Historic Environment Scotland", colour: "#283593" },
+  { id: "nts", label: "National Trust for Scotland", colour: "#00695c" },
+  { id: "rspb", label: "RSPB reserves", colour: "#00838f" },
+  { id: "wt", label: "Wildlife Trusts", colour: "#558b2f" },
+  { id: "woodland", label: "Woodland Trust", colour: "#4e342e" },
   { id: "town", label: "Towns & cities", colour: "#ef6c00" },
 ] as const;
 
@@ -26,6 +32,12 @@ const loaders: Record<PackId, () => Promise<{ default: (string | number)[][] }>>
   eh: () => import("../data/eh.json"),
   rhs: () => import("../data/rhs.json"),
   museum: () => import("../data/museum.json"),
+  cadw: () => import("../data/cadw.json"),
+  hes: () => import("../data/hes.json"),
+  nts: () => import("../data/nts.json"),
+  rspb: () => import("../data/rspb.json"),
+  wt: () => import("../data/wt.json"),
+  woodland: () => import("../data/woodland.json"),
   town: () => import("../data/town.json"),
 };
 

@@ -1,16 +1,19 @@
-import { Check, ExternalLink, Navigation, X } from "lucide-react";
+import { Check, ExternalLink, Navigation, Star, X } from "lucide-react";
 import { PACKS, type Place } from "../lib/places.ts";
 import type { Visit } from "../lib/state.ts";
-import { ghost, primary } from "./ui.ts";
+import { field, ghost, primary } from "./ui.ts";
 
 interface Props {
   place: Place;
   visit?: Visit;
+  wanted: boolean;
+  onWant: () => void;
+  onEdit: (patch: Partial<Visit>) => void;
   onToggle: () => void;
   onClose: () => void;
 }
 
-export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
+export function PlaceSheet({ place, visit, wanted, onWant, onEdit, onToggle, onClose }: Props) {
   const pack = PACKS.find((p) => p.id === place.pack);
   return (
     <section
@@ -38,6 +41,12 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
           <Check size={16} aria-hidden="true" />
           {visit ? "Visited (tap to undo)" : "Mark visited"}
         </button>
+        {!visit && (
+          <button type="button" onClick={onWant} aria-pressed={wanted} className={ghost}>
+            <Star size={16} aria-hidden="true" />
+            {wanted ? "On wishlist" : "Wishlist"}
+          </button>
+        )}
         <a
           className={ghost}
           target="_blank"
@@ -54,6 +63,30 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
           </a>
         )}
       </div>
+      {visit && (
+        <div className="mt-3 flex gap-2">
+          <input
+            aria-label="Note"
+            placeholder="Note"
+            className={`${field} min-w-0 flex-1`}
+            value={visit.note ?? ""}
+            onChange={(e) => onEdit({ note: e.target.value })}
+          />
+          <select
+            aria-label="Rating"
+            className={field}
+            value={visit.rating ?? ""}
+            onChange={(e) => onEdit({ rating: e.target.value ? Number(e.target.value) : undefined })}
+          >
+            <option value="">Rating</option>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {"★".repeat(n)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </section>
   );
 }

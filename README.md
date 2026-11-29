@@ -2,11 +2,12 @@
 
 Mobile-first single-page map and checklist of UK places you have visited.
 
-- Packs: National Trust, English Heritage, RHS gardens, museums, and the largest UK towns and cities
+- Packs: National Trust, English Heritage, Cadw, Historic Environment Scotland, National Trust for Scotland, RHS gardens, RSPB reserves, Wildlife Trusts, Woodland Trust, museums, and the largest UK towns and cities
+- Tracker: tick visits, add a note and rating, keep a wishlist, mark which trusts you are a member of
 - Map with cartoon, Go-style, Los Santos and classic themes, plus a detail level (simple, balanced, detailed)
 - Import visits from a Google Maps Timeline export (guided, on-device), from photo location tags, or tap "I'm here"
 - Where next: nearest places you have not visited
-- Road trip: pick two towns, get unvisited places along a straight-line corridor (haversine, bounding box, point-to-segment)
+- Trip planner: saved trips with any number of waypoints (towns, places, your location), suggested stops along a straight-line corridor (wishlist and member packs rank higher), route-ordered stops, day split, numbered map markers, Google Maps links, GPX and text itinerary export, "trip done" marks stops visited. No road routing yet: swap in OSRM at the `ponytail:` note in `src/lib/trip.ts`
 - Data stays in the browser (localStorage). Download a backup file and restore it on any device.
 - No API keys, no sign-in, no server. The Timeline file and photos are read in the browser and never uploaded.
 
@@ -21,6 +22,8 @@ Not affiliated with the National Trust, English Heritage or the RHS.
 | National Trust, English Heritage | Wikidata (CC0) merged with OpenStreetMap (ODbL); cafes and car parks filtered out |
 | Museums | Wikidata (CC0) |
 | Towns and cities | OpenStreetMap: city, or town with population of 60,000+ |
+| Cadw, HES, NTS, RSPB, Woodland Trust | Wikidata merged with OpenStreetMap `operator` tags |
+| Wildlife Trusts | OpenStreetMap nature reserves operated by a "Wildlife Trust" |
 | RHS gardens | curated list of the five RHS gardens |
 
 Coverage is best effort: sites missing from Wikidata and OSM will be missing here. Public Overpass servers
