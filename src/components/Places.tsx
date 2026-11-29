@@ -1,6 +1,6 @@
 import { Check, Circle, LocateFixed } from "lucide-react";
 import { useState } from "react";
-import { haversineKm, type LatLng } from "../lib/geo.ts";
+import { haversineKm, type LatLng, nearest } from "../lib/geo.ts";
 import { PACKS, type PackId, type Place } from "../lib/places.ts";
 import { type PlacesData, progress } from "../lib/state.ts";
 import { card, field, ghost } from "./ui.ts";
@@ -35,10 +35,21 @@ export function Places({ packs, enabled, visited, from, memberships, onToggleMem
   const thisYear = Object.values(visited).filter((v) => v.date.startsWith(year)).length;
   const total = Object.keys(visited).length;
 
+  // region = nearest big town or city
+  const byRegion = new Map<string, number>();
+  const all = PACKS.flatMap((p) => packs[p.id] ?? []);
+  for (const place of all) {
+    if (!visited[place.id] || place.pack === "town") continue;
+    const town = nearest(place, packs.town ?? []);
+    if (town) byRegion.set(town.item.name, (byRegion.get(town.item.name) ?? 0) + 1);
+  }
+  const topRegions = [...byRegion].sort((a, b) => b[1] - a[1]).slice(0, 5);
+
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm font-semibold text-slate-800">
         {total} visited in total, {thisYear} in {year}.
+        {topRegions.length > 0 && ` Most near: ${topRegions.map(([n, c]) => `${n} (${c})`).join(", ")}.`}
       </p>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {PACKS.map((pack) => {
