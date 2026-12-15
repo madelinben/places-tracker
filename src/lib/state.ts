@@ -1,6 +1,6 @@
 import type { PackId, Place } from "./places.ts";
 
-export type VisitSource = "manual" | "timeline" | "photo" | "checkin";
+export type VisitSource = "manual" | "timeline" | "photo" | "checkin" | "shared";
 
 export interface Visit {
   /** YYYY-MM-DD, empty when unknown */

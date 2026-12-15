@@ -2,11 +2,37 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "../lib/geo.ts";
 import { applyMapTheme, type Detail } from "../lib/mapTheme.ts";
-import { PACKS, type Place } from "../lib/places.ts";
+import { PACKS, type PackId, type Place } from "../lib/places.ts";
 import type { PlacesData } from "../lib/state.ts";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const COLOUR = Object.fromEntries(PACKS.map((p) => [p.id, p.colour]));
+const INITIALS: Record<PackId, string> = { nt: "NT", eh: "EH", rhs: "RHS", museum: "M", town: "T" };
+
+/**
+ * A round badge with the collection's initials (not its logo: logos are trademarks of the organisations).
+ * Visited = filled with the collection colour; not visited = white with a coloured ring.
+ */
+function badge(pack: PackId, visited: boolean): ImageData {
+  const size = 56; // drawn at 2x and shown at 28 px
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d") as CanvasRenderingContext2D;
+  const colour = COLOUR[pack] ?? "#334155";
+  g.beginPath();
+  g.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2);
+  g.fillStyle = visited ? colour : "#ffffff";
+  g.fill();
+  g.lineWidth = 5;
+  g.strokeStyle = visited ? "#ffffff" : colour;
+  g.stroke();
+  g.fillStyle = visited ? "#ffffff" : colour;
+  g.font = `800 ${INITIALS[pack].length > 2 ? 17 : 21}px system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(INITIALS[pack], size / 2, size / 2 + 1);
+  return g.getImageData(0, 0, size, size);
+}
 
 interface Props {
   places: Place[];
@@ -28,7 +54,7 @@ function toGeoJson(places: Place[], visited: PlacesData["visited"]) {
     type: "FeatureCollection" as const,
     features: places.map((p) => ({
       type: "Feature" as const,
-      properties: { id: p.id, colour: COLOUR[p.pack], visited: visited[p.id] ? 1 : 0 },
+      properties: { id: p.id, pack: p.pack, colour: COLOUR[p.pack], visited: visited[p.id] ? 1 : 0 },
       geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
     })),
   };
@@ -98,21 +124,19 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
           },
           paint: { "text-color": "#fff" },
         });
+        for (const { id } of PACKS) {
+          map.addImage(`pin-${id}-0`, badge(id, false), { pixelRatio: 2 });
+          map.addImage(`pin-${id}-1`, badge(id, true), { pixelRatio: 2 });
+        }
         map.addLayer({
           id: "pt-pins",
-          type: "circle",
+          type: "symbol",
           source: "pt-places",
           filter: ["!", ["has", "point_count"]],
-          paint: {
-            "circle-radius": ["case", ["==", ["get", "visited"], 1], 9, 6],
-            "circle-color": ["case", ["==", ["get", "visited"], 1], ["get", "colour"], "#ffffff"],
-            "circle-stroke-color": [
-              "case",
-              ["==", ["get", "visited"], 1],
-              "#ffffff",
-              ["get", "colour"],
-            ],
-            "circle-stroke-width": 3,
+          layout: {
+            "icon-image": ["concat", "pin-", ["get", "pack"], "-", ["to-string", ["get", "visited"]]],
+            "icon-allow-overlap": true,
+            "symbol-sort-key": ["get", "visited"], // visited badges draw on top
           },
         });
         map.on("click", "pt-pins", (e) => {
