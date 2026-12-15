@@ -9,7 +9,9 @@ import { haversineKm, type LatLng, nearest } from "./lib/geo.ts";
 import type { Detail } from "./lib/mapTheme.ts";
 import { loadPack, PACKS, type PackId, type Place } from "./lib/places.ts";
 import { EMPTY, type PlacesData, parsePlacesData } from "./lib/state.ts";
+import { fetchSharedVisits, mergeShared, sharedOnly } from "./lib/sharedVisits.ts";
 import { type BeforeExport, load, save } from "./lib/storage.ts";
+import { sameTrip } from "./lib/trips.ts";
 
 const KEY = "places-tracker";
 const CHECKIN_KM = 0.5;
@@ -40,11 +42,13 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   const [selected, setSelected] = useState<string | null>(null);
   const [route, setRoute] = useState<[LatLng, LatLng]>();
   const [status, setStatus] = useState("");
+  const [shared, setShared] = useState<PlacesData["visited"]>({});
 
   // Browser-only state: read after mount to avoid SSR hydration mismatch.
   useEffect(() => {
     setData(parsePlacesData(load<unknown>(KEY, null)) ?? EMPTY);
     setReady(true);
+    void fetchSharedVisits(`${import.meta.env.BASE_URL}visits.json`).then(setShared);
     for (const { id } of PACKS)
       loadPack(id).then((places) => setPacks((prev) => ({ ...prev, [id]: places })));
   }, []);
@@ -52,6 +56,9 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   const all = useMemo(() => PACKS.flatMap((p) => packs[p.id]), [packs]);
   const visible = useMemo(() => all.filter((p) => enabled.has(p.pack)), [all, enabled]);
   const selectedPlace = all.find((p) => p.id === selected);
+  // Visits from the committed visits.json plus the ones marked in this browser (the browser wins).
+  const visited = useMemo(() => mergeShared(data.visited, shared), [data.visited, shared]);
+  const lockedIds = useMemo(() => sharedOnly(data.visited, shared), [data.visited, shared]);
 
   const update = (next: PlacesData) => {
     setData(next);
@@ -59,10 +66,11 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
   };
 
   function toggleVisit(place: Place) {
-    const visited = { ...data.visited };
-    if (visited[place.id]) delete visited[place.id];
-    else visited[place.id] = { date: today(), via: "manual" };
-    update({ ...data, visited });
+    if (lockedIds.has(place.id)) return; // comes from visits.json: edit that file instead
+    const next = { ...data.visited };
+    if (next[place.id]) delete next[place.id];
+    else next[place.id] = { date: today(), via: "manual" };
+    update({ ...data, visited: next });
   }
 
   function locate(checkin = false) {
@@ -95,7 +103,7 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
         <div className={tab === "map" ? "h-full" : "hidden"}>
           <MapView
             places={visible}
-            visited={data.visited}
+            visited={visited}
             theme={data.theme}
             detail={data.detail as Detail}
             route={route}
@@ -111,7 +119,9 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
           {selectedPlace && (
             <PlaceSheet
               place={selectedPlace}
-              visit={data.visited[selectedPlace.id]}
+              visit={visited[selectedPlace.id]}
+              trip={sameTrip(visited, selectedPlace.id, all)}
+              locked={lockedIds.has(selectedPlace.id)}
               onToggle={() => toggleVisit(selectedPlace)}
               onClose={() => setSelected(null)}
             />
@@ -124,7 +134,7 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
                 <Places
                   packs={packs}
                   enabled={enabled}
-                  visited={data.visited}
+                  visited={visited}
                   from={data.home}
                   onTogglePack={(id) =>
                     setEnabled((prev) => {
@@ -141,7 +151,7 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
                 <Trip
                   towns={packs.town}
                   candidates={visible}
-                  visited={data.visited}
+                  visited={visited}
                   onShow={(r) => {
                     setRoute(r);
                     setTab("map");

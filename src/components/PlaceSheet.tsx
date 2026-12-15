@@ -1,16 +1,21 @@
 import { Check, ExternalLink, Navigation, X } from "lucide-react";
 import { PACKS, type Place } from "../lib/places.ts";
 import type { Visit } from "../lib/state.ts";
+import { describeVisit } from "../lib/trips.ts";
 import { ghost, primary } from "./ui.ts";
 
 interface Props {
   place: Place;
   visit?: Visit;
+  /** Other places visited the same day. */
+  trip?: Place[];
+  /** The visit comes from visits.json and cannot be undone here. */
+  locked?: boolean;
   onToggle: () => void;
   onClose: () => void;
 }
 
-export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
+export function PlaceSheet({ place, visit, trip = [], locked = false, onToggle, onClose }: Props) {
   const pack = PACKS.find((p) => p.id === place.pack);
   return (
     <section
@@ -23,9 +28,10 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
             {pack?.label}
           </p>
           <h2 className="text-lg font-extrabold text-slate-900">{place.name}</h2>
-          {visit && (
-            <p className="text-sm text-emerald-800">
-              Visited{visit.date ? ` ${visit.date}` : ""} ({visit.via})
+          {visit && <p className="text-sm text-emerald-900">{describeVisit(visit)}</p>}
+          {trip.length > 0 && (
+            <p className="mt-1 text-sm text-slate-700">
+              Same trip: {trip.map((t) => t.name).join(", ")}
             </p>
           )}
         </div>
@@ -34,9 +40,9 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
         </button>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={onToggle} aria-pressed={!!visit} className={primary}>
+        <button type="button" onClick={onToggle} aria-pressed={!!visit} disabled={locked} className={primary}>
           <Check size={16} aria-hidden="true" />
-          {visit ? "Visited (tap to undo)" : "Mark visited"}
+          {locked ? "Visited (set in visits.json)" : visit ? "Visited (tap to undo)" : "Mark visited"}
         </button>
         <a
           className={ghost}
