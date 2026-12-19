@@ -160,7 +160,7 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
           d.mapView = `${map.getZoom().toFixed(1)}@${map.getCenter().lng.toFixed(1)},${map.getCenter().lat.toFixed(1)} ${map.getCanvas().width}x${map.getCanvas().height}`;
         };
         map.on("error", (e) => {
-          if (el.current) el.current.dataset.mapError = String((e as { error?: Error }).error?.message ?? e).slice(0, 160);
+          if (el.current) el.current.dataset.mapError = String(e.error?.message ?? e).slice(0, 160);
         });
         map.on("render", () => {
           renders++;
