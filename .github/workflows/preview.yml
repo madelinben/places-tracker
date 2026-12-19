@@ -1,0 +1,67 @@
+name: PR preview
+
+# Every pull request from this repo is published at
+#   https://madelinben.github.io/places-tracker/pr-preview/pr-<number>/
+# and updated on each push. Closing the PR deletes it. Add the "no-preview" label to take one down.
+# Needs Settings → Pages → Source: Deploy from a branch → gh-pages / (root).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Separate from the site deploy's group so a preview never cancels a deploy.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
+        github.event.label.name == 'no-preview'
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide deploy or remove
+        id: mode
+        run: |
+          if [ "${{ github.event.action }}" = "closed" ] || ${{ contains(github.event.pull_request.labels.*.name, 'no-preview') }}; then
+            echo "action=remove" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=deploy" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v4
+        if: steps.mode.outputs.action == 'deploy'
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        if: steps.mode.outputs.action == 'deploy'
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Throwaway build, so don't fail if the lockfile lags package.json
+      - name: Install
+        if: steps.mode.outputs.action == 'deploy'
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build
+        if: steps.mode.outputs.action == 'deploy'
+        env:
+          VITE_BASE: /places-tracker/pr-preview/pr-${{ github.event.pull_request.number }}/
+        run: pnpm build:demo
+
+      - name: Publish or remove preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          action: ${{ steps.mode.outputs.action }}

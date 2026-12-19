@@ -1,5 +1,6 @@
-// Snapshots UK place packs into src/data/<pack>.json as [id, name, lat, lng, website?] rows.
-// nt, eh: Wikidata (CC0) + OpenStreetMap (Overpass, ODbL). museum: Wikidata. town: OSM. rhs: curated.
+// Snapshots UK place packs into src/data/<pack>.json as [id, name, lat, lng, website?, detail?] rows.
+// nt, eh: Wikidata (CC0) + OpenStreetMap (Overpass, ODbL). museum: Wikidata. town: OSM.
+// rhs, mystery: curated.
 // Run: pnpm data:update  (optionally with pack ids: node scripts/build-data.ts nt eh)
 import { writeFileSync } from "node:fs";
 
@@ -123,12 +124,56 @@ const RHS: Row[] = [
   ["bridgewater", "RHS Garden Bridgewater", 53.5171, -2.394, "https://www.rhs.org.uk/gardens/bridgewater"],
 ];
 
+// Mystery Guides (mysteryguides.co.uk): one book per walk; the pin is the start point printed on
+// each product page. Coordinates are hand-placed at that landmark (approximate).
+const mg = (slug: string, city: string, title: string, lat: number, lng: number, start: string): Row => [
+  slug, `${city}: ${title}`, lat, lng, `https://www.mysteryguides.co.uk/products/${slug}`, `Starts at ${start}`,
+];
+const MYSTERY: Row[] = [
+  mg("bath", "Bath", "The Prince's Stolen Statue", 51.3815, -2.359, "Bath Abbey"),
+  mg("birmingham", "Birmingham", "The Fake Cheque Fiasco", 52.4797, -1.9028, "Victoria Square"),
+  mg("brighton", "Brighton", "Brighton Rock", 50.8277, -0.1395, "The Lord Nelson Inn, Trafalgar Street"),
+  mg("bristol", "Bristol", "The Sabotaged Balloon", 51.4547, -2.5933, "Corn Street"),
+  mg("cambridge", "Cambridge", "The Professor's Impossible Puzzle", 52.2054, 0.1182, "Great St Mary's Church"),
+  mg("canterbury", "Canterbury", "The Secret Page", 51.2789, 1.0811, "Christchurch Gate"),
+  mg("cardiff", "Cardiff", "Cardiff's Missing Masterpiece", 51.4831, -3.1748, "Friary Gardens"),
+  mg("chester", "Chester", "The Missing 9th Legion", 53.189, -2.8862, "Roman Amphitheatre"),
+  mg("edinburgh", "Edinburgh", "The Midnight Body Snatcher", 55.9497, -3.1905, "High Street, Old Town"),
+  mg("exeter", "Exeter", "Drake's Last Orders", 50.7253, -3.5308, "Royal Albert Memorial Museum"),
+  mg("glasgow", "Glasgow", "The Whisky Bottle Bandit", 55.8596, -4.2581, "Glasgow Central Station"),
+  mg("hull", "Hull", "The Golden Telescope", 53.7425, -0.3305, "The Lion and Key pub"),
+  mg("leeds", "Leeds", "Houdini's Golden Handcuffs", 53.8, -1.5485, "Leeds Art Gallery"),
+  mg("leicester", "Leicester", "King Richard's Secret Note", 52.6311, -1.1365, "Magazine Square"),
+  mg("lincoln", "Lincoln", "King John's Lost Crown", 53.2305, -0.5408, "St Martin's Churchyard"),
+  mg("liverpool", "Liverpool", "The Stolen Golden Record", 53.4005, -2.9922, "Royal Albert Dock"),
+  mg("londoncity", "London", "The Great Coin Robbery", 51.5133, -0.0855, "Cornhill, City of London"),
+  mg("londontower", "London", "The Crown Jewels", 51.5096, -0.0775, "Tower Hill Scaffold Site"),
+  mg("londonfleetstreet", "London", "The Holy Grail", 51.5131, -0.1101, "Temple Church"),
+  mg("londonwestend", "London", "Who Pushed Molly May?", 51.5104, -0.1203, "The Savoy"),
+  mg("manchester", "Manchester", "The Strangeways Soprano", 53.4779, -2.2445, "Manchester Central Library"),
+  mg("newcastle", "Newcastle", "The Match-Ball Burglar", 54.9747, -1.6148, "Eldon Square"),
+  mg("norwich", "Norwich", "The Stolen Canary", 52.6319, 1.301, "Norwich Cathedral"),
+  mg("nottingham", "Nottingham", "Robin Hood's Secret Stash", 52.9506, -1.1515, "Robin Hood Statue"),
+  mg("oxford", "Oxford", "The Golden Bat", 51.7522, -1.2569, "The Chequers pub"),
+  mg("plymouth", "Plymouth", "The Golden Scallop", 50.3666, -4.1325, "Golden Scallop, Commercial Road"),
+  mg("portsmouth", "Portsmouth", "Nelson's Stolen Diamonds", 50.7905, -1.106, "Statue of Nelson, Old Portsmouth"),
+  mg("reading", "Reading", "The Ringmaster's Whip", 51.4588, -0.9719, "Reading station"),
+  mg("sheffield", "Sheffield", "The Golden Flamingo Club", 53.3804, -1.472, "Sheffield War Memorial"),
+  mg("shrewsbury", "Shrewsbury", "Darwin's Secret Sketch", 52.7096, -2.751, "Shrewsbury Library"),
+  mg("southampton", "Southampton", "Titanic's Missing Millions", 50.9113, -1.4048, "Titanic Musicians Memorial"),
+  mg("stratford", "Stratford-upon-Avon", "Shakespeare's Lucky Quill", 52.1934, -1.711, "Shakespeare Memorial Fountain"),
+  mg("winchester", "Winchester", "The Golden Tankard", 51.0627, -1.3199, "Winchester Plague Memorial"),
+  mg("windsor", "Windsor & Eton", "The Lucky Horseshoe", 51.4877, -0.6094, "Eton High Street"),
+  mg("york", "York", "The Gunpowder Snitch", 53.962, -1.0819, "York Minster"),
+];
+
 const write = (pack: string, rows: Row[]) => {
   writeFileSync(new URL(`../src/data/${pack}.json`, import.meta.url), JSON.stringify(rows));
   console.log(pack, rows.length);
 };
 
 if (wanted("rhs")) write("rhs", RHS);
+if (wanted("mystery")) write("mystery", MYSTERY);
 if (wanted("museum")) write("museum", merge(await wikidata(WD.museum)));
 for (const pack of ["nt", "eh"] as const) {
   if (wanted(pack)) write(pack, merge(await osm(pack), await wikidata(WD[pack])));

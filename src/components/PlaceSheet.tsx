@@ -1,5 +1,5 @@
 import { Check, ExternalLink, Navigation, X } from "lucide-react";
-import { PACKS, type Place } from "../lib/places.ts";
+import { isList, PACKS, type Place } from "../lib/places.ts";
 import type { Visit } from "../lib/state.ts";
 import { ghost, primary } from "./ui.ts";
 
@@ -12,6 +12,7 @@ interface Props {
 
 export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
   const pack = PACKS.find((p) => p.id === place.pack);
+  const done = isList(place) ? "Completed" : "Visited";
   return (
     <section
       aria-label={place.name}
@@ -23,9 +24,10 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
             {pack?.label}
           </p>
           <h2 className="text-lg font-extrabold text-slate-900">{place.name}</h2>
+          {place.detail && <p className="text-sm text-slate-700">{place.detail}</p>}
           {visit && (
             <p className="text-sm text-emerald-800">
-              Visited{visit.date ? ` ${visit.date}` : ""} ({visit.via})
+              {done}{visit.date ? ` ${visit.date}` : ""} ({visit.via})
             </p>
           )}
         </div>
@@ -36,7 +38,7 @@ export function PlaceSheet({ place, visit, onToggle, onClose }: Props) {
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={onToggle} aria-pressed={!!visit} className={primary}>
           <Check size={16} aria-hidden="true" />
-          {visit ? "Visited (tap to undo)" : "Mark visited"}
+          {visit ? `${done} (tap to undo)` : `Mark ${done.toLowerCase()}`}
         </button>
         <a
           className={ghost}
