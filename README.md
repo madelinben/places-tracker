@@ -88,9 +88,9 @@ No API keys or secrets are needed: map tiles come from OpenFreeMap and all data 
 
 ### PR previews
 
-Add the **preview** label to a pull request from this repo and the *PR preview* workflow publishes it at
+Every pull request from this repo is published by the *PR preview* workflow at
 `https://madelinben.github.io/places-tracker/pr-preview/pr-<number>/`, with a link (and QR code for your phone)
-posted on the PR. It updates on each push and is removed when you remove the label or close the PR.
+posted on the PR. It updates on each push and is removed when the PR is closed (or labelled **no-preview**).
 
 ### Checks
 
