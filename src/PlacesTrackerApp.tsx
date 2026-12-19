@@ -7,7 +7,7 @@ import { Places } from "./components/Places.tsx";
 import { Trip } from "./components/Trip.tsx";
 import { haversineKm, type LatLng, nearest } from "./lib/geo.ts";
 import type { Detail } from "./lib/mapTheme.ts";
-import { loadPack, PACKS, type PackId, type Place } from "./lib/places.ts";
+import { autoMatchable, loadPack, PACKS, type PackId, type Place } from "./lib/places.ts";
 import { EMPTY, type PlacesData, parsePlacesData } from "./lib/state.ts";
 import { type BeforeExport, load, save } from "./lib/storage.ts";
 
@@ -33,6 +33,7 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
     rhs: [],
     museum: [],
     town: [],
+    mystery: [],
   });
   const [enabled, setEnabled] = useState(
     () => new Set<PackId>(PACKS.filter((p) => p.id !== "museum").map((p) => p.id))
@@ -51,6 +52,8 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
 
   const all = useMemo(() => PACKS.flatMap((p) => packs[p.id]), [packs]);
   const visible = useMemo(() => all.filter((p) => enabled.has(p.pack)), [all, enabled]);
+  // Lists (e.g. Mystery Guides) are ticked by hand: passing a start point is not finishing it.
+  const matchable = useMemo(() => autoMatchable(all), [all]);
   const selectedPlace = all.find((p) => p.id === selected);
 
   const update = (next: PlacesData) => {
@@ -70,7 +73,7 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
       (p) => {
         const here = { lat: p.coords.latitude, lng: p.coords.longitude };
         update({ ...data, home: here });
-        const near = checkin ? nearest(here, all) : undefined;
+        const near = checkin ? nearest(here, matchable) : undefined;
         if (near && haversineKm(here, near.item) <= CHECKIN_KM && !data.visited[near.item.id]) {
           update({
             ...data,
@@ -149,11 +152,16 @@ export function PlacesTrackerApp({ beforeExport }: { beforeExport?: BeforeExport
                 />
               )}
               {tab === "data" && (
-                <DataTab data={data} places={all} onChange={update} beforeExport={beforeExport} />
+                <DataTab
+                  data={data}
+                  places={matchable}
+                  onChange={update}
+                  beforeExport={beforeExport}
+                />
               )}
               <p className="mt-6 text-xs text-slate-600">
                 Place data © OpenStreetMap contributors (ODbL). Not affiliated with the National
-                Trust, English Heritage or the RHS.
+                Trust, English Heritage, the RHS or Mystery Guides.
               </p>
             </div>
           </div>

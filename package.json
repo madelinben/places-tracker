@@ -7,9 +7,10 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "dev": "vite --config demo/vite.config.ts",
-    "build:demo": "vite build --config demo/vite.config.ts && touch docs/.nojekyll",
+    "build:demo": "vite build --config demo/vite.config.ts && touch dist/.nojekyll",
     "ts-check": "tsc --noEmit",
     "test": "node --test src/lib/*.test.ts",
+    "e2e": "playwright test",
     "data:update": "node scripts/build-data.ts"
   },
   "dependencies": { "exifr": "^7.1.3" },
@@ -20,6 +21,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^20",
     "@types/react": "^19.0.0",
