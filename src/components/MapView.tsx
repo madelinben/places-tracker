@@ -143,17 +143,23 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
           paint: { "circle-radius": 4, "circle-color": "#ffffff" },
         });
         // Status for tests: how many guide pins the map has actually drawn in view
-        let idles = 0;
-        map.on("idle", () => {
+        let renders = 0;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const report = () => {
+          timer = undefined;
           if (!el.current || !map) return;
           const ids = (list: { properties?: Record<string, unknown> | null }[]) =>
             String(new Set(list.map((f) => f.properties?.id)).size);
           const d = el.current.dataset;
-          d.mapIdles = String(++idles);
+          d.mapRenders = String(renders);
           d.guidesRendered = ids(map.queryRenderedFeatures({ layers: ["pt-guides"] }));
           d.guidesInSource = ids(map.querySourceFeatures("pt-guides"));
           d.pinsRendered = ids(map.queryRenderedFeatures({ layers: ["pt-pins", "pt-clusters"] }));
           d.mapView = `${map.getZoom().toFixed(1)}@${map.getCenter().lng.toFixed(1)},${map.getCenter().lat.toFixed(1)} ${map.getCanvas().width}x${map.getCanvas().height}`;
+        };
+        map.on("render", () => {
+          renders++;
+          if (timer === undefined) timer = setTimeout(report, 300);
         });
         map.on("click", "pt-guides", (e) => {
           const id = e.features?.[0]?.properties?.id;
