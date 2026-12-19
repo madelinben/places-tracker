@@ -47,7 +47,7 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
   const [link, setLink] = useState<AppRoute>({ tab: "map" });
   const [hideReminder, setHideReminder] = useState(false);
   /** map overlay: show only done or to-do pins */
-  const [status, setMapStatus] = useState<Status>("all");
+  const [mapStatus, setMapStatus] = useState<Status>("all");
   /** set list open on the Places tab (a pack id), e.g. "mystery" */
   const [list, setList] = useState<PackId | null>(null);
   const [data, setData] = useState<PlacesData>(EMPTY);
@@ -122,10 +122,10 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
   const matchable = useMemo(() => autoMatchable(all), [all]);
   const mapPlaces = useMemo(
     () =>
-      status === "all"
+      mapStatus === "all"
         ? visible
-        : visible.filter((p) => (status === "done") === !!data.visited[p.id]),
-    [visible, status, data.visited]
+        : visible.filter((p) => (mapStatus === "done") === !!data.visited[p.id]),
+    [visible, mapStatus, data.visited]
   );
   const counts = useMemo(
     () =>
@@ -233,7 +233,7 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
             <MapFilters
               enabled={enabled}
               counts={counts}
-              status={status}
+              status={mapStatus}
               onToggle={togglePack}
               onAll={(on) => setEnabled(on ? new Set(PACKS.map((p) => p.id)) : new Set())}
               onStatus={setMapStatus}
