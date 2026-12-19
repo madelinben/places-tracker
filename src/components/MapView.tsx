@@ -14,6 +14,8 @@ interface Props {
   theme: string;
   detail: Detail;
   route?: [LatLng, LatLng];
+  /** place to bring into view, e.g. the one opened from a link */
+  focus?: LatLng;
   onSelect: (id: string) => void;
 }
 
@@ -34,7 +36,7 @@ function toGeoJson(places: Place[], visited: PlacesData["visited"]) {
   };
 }
 
-export function MapView({ places, visited, theme, detail, route, onSelect }: Props) {
+export function MapView({ places, visited, theme, detail, route, focus, onSelect }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MaplibreMap | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -172,6 +174,13 @@ export function MapView({ places, visited, theme, detail, route, onSelect }: Pro
       { padding: 60 }
     );
   }, [ready, route]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !focus) return;
+    map.resize(); // container may have been display:none
+    map.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom(), 13) });
+  }, [ready, focus]);
 
   return (
     <div
