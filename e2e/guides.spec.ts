@@ -119,7 +119,10 @@ test("every guide is a pin on the map, and completed ones are marked", async ({ 
   });
   await page.reload();
   const map = page.getByRole("application", { name: /Map of places/ });
-  await expect(map).toHaveAttribute("data-guide-layer", "icon", { timeout: 20_000 });
-  await expect(map).toHaveAttribute("data-guides", "35");
+  await expect(map).toHaveAttribute("data-guides", "35", { timeout: 20_000 });
   await expect(map).toHaveAttribute("data-guides-done", "1");
+  // The map has drawn them: UK-wide view, so nearly all 35 are in frame (not just loaded)
+  await expect
+    .poll(async () => Number(await map.getAttribute("data-guides-rendered")), { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(30);
 });

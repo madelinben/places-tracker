@@ -54,10 +54,10 @@ Google Maps Timeline is stored on the phone, with no API or web access, so impor
 | Mystery Guides | curated: title and start point from each mysteryguides.co.uk product page; pins hand-placed (approximate) |
 
 Open a list from its card on the Places tab: each guide is a cover with its start point, a tick and a Show on map
-button. Completed guides get a ticked pin on the map; the rest get a magnifying-glass pin. Lists are never ticked
-by imports or "I'm here". Covers are linked from the shop's own image host (nothing is copied into this repo); if one
-cannot load, a plain tile stands in. The pin icon is drawn in code (`src/lib/guideIcon.ts`): the Mystery Guides site
-has no logo image to use.
+button. Guides are big teal dots on the map (never clustered), and completed ones turn green with a white centre. They are
+drawn as plain circles, like the other pins. Lists are never ticked by imports or "I'm here". Covers are linked from
+the shop's own image host (nothing is copied into this repo); if one cannot load, a plain tile stands in. The Mystery
+Guides site has no logo image to use.
 
 To add another list, give it a `kind: "list"` entry in `PACKS` (`src/lib/places.ts`), a loader, and a
 curated block in `scripts/build-data.ts`. Rows can carry a 6th `detail` field (shown under the name).

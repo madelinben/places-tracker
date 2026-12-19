@@ -2,7 +2,6 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "../lib/geo.ts";
 import { applyMapTheme, type Detail } from "../lib/mapTheme.ts";
-import { addGuidePins, GUIDE_PIN, GUIDE_PIN_DONE } from "../lib/guideIcon.ts";
 import { isList, PACKS, type Place } from "../lib/places.ts";
 import type { PlacesData } from "../lib/state.ts";
 
@@ -123,34 +122,33 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
             "circle-stroke-width": 3,
           },
         });
-        const pins = addGuidePins(map, GUIDE_COLOUR, GUIDE_DONE_COLOUR);
-        map.addLayer(
-          pins
-            ? {
-                id: "pt-guides",
-                type: "symbol",
-                source: "pt-guides",
-                layout: {
-                  "icon-image": ["case", ["==", ["get", "visited"], 1], GUIDE_PIN_DONE, GUIDE_PIN],
-                  "icon-anchor": "bottom",
-                  "icon-allow-overlap": true,
-                  "icon-ignore-placement": true,
-                },
-              }
-            : {
-                id: "pt-guides",
-                type: "circle",
-                source: "pt-guides",
-                paint: {
-                  "circle-radius": 9,
-                  "circle-color": ["case", ["==", ["get", "visited"], 1], GUIDE_DONE_COLOUR, GUIDE_COLOUR],
-                  "circle-stroke-color": "#ffffff",
-                  "circle-stroke-width": 3,
-                },
-              }
-        );
-        // Status for tests and debugging: the pin style used by the guides layer
-        if (el.current) el.current.dataset.guideLayer = pins ? "icon" : "circle";
+        // Same approach as the other pins (and as strava-stats): plain circles with a white edge.
+        // Bigger than the other pins; completed guides are green with a white centre dot.
+        map.addLayer({
+          id: "pt-guides",
+          type: "circle",
+          source: "pt-guides",
+          paint: {
+            "circle-radius": 11,
+            "circle-color": ["case", ["==", ["get", "visited"], 1], GUIDE_DONE_COLOUR, GUIDE_COLOUR],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 3,
+          },
+        });
+        map.addLayer({
+          id: "pt-guides-done",
+          type: "circle",
+          source: "pt-guides",
+          filter: ["==", ["get", "visited"], 1],
+          paint: { "circle-radius": 4, "circle-color": "#ffffff" },
+        });
+        // Status for tests: how many guide pins the map has actually drawn in view
+        map.on("idle", () => {
+          if (el.current && map)
+            el.current.dataset.guidesRendered = String(
+              new Set(map.queryRenderedFeatures({ layers: ["pt-guides"] }).map((f) => f.properties?.id)).size
+            );
+        });
         map.on("click", "pt-guides", (e) => {
           const id = e.features?.[0]?.properties?.id;
           if (typeof id === "string") onSelectRef.current(id);
