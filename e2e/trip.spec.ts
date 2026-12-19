@@ -15,7 +15,7 @@ test("suggests stops between two towns and shows the route on the map", async ({
 });
 
 test("asks for towns from the suggestions when one is not recognised", async ({ page }) => {
-  await page.getByRole("textbox", { name: "To", exact: true }).fill("Atlantis");
+  await page.getByRole("combobox", { name: "To", exact: true }).fill("Atlantis");
   await expect(page.getByText("Pick towns or cities from the suggestions.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Show route on map" })).toHaveCount(0);
 });
