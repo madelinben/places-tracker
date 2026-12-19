@@ -21,6 +21,10 @@ interface Props {
 
 async function loadMaplibre() {
   const maplibregl = await import("maplibre-gl");
+  // maplibre-gl 6+ loads its worker from a separate file. A bundler does not find that
+  // file by itself, so the GeoJSON worker never started and no pins were drawn. Ship it.
+  const { default: workerUrl } = await import("maplibre-gl/dist/maplibre-gl-worker.mjs?url");
+  maplibregl.setWorkerUrl(workerUrl);
   await import("maplibre-gl/dist/maplibre-gl.css");
   return maplibregl;
 }
