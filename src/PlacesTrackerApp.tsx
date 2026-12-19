@@ -2,6 +2,7 @@ import { Database, List, Map as MapIcon, RefreshCw, Route, X } from "lucide-reac
 import { useEffect, useMemo, useState } from "react";
 import { DataTab } from "./components/DataTab.tsx";
 import { GuideList } from "./components/GuideList.tsx";
+import { MapFilters, type Status } from "./components/MapFilters.tsx";
 import { MapView } from "./components/MapView.tsx";
 import { PlaceSheet } from "./components/PlaceSheet.tsx";
 import { Places } from "./components/Places.tsx";
@@ -45,6 +46,8 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
   /** last deep link opened: seeds the Places search and Trip towns */
   const [link, setLink] = useState<AppRoute>({ tab: "map" });
   const [hideReminder, setHideReminder] = useState(false);
+  /** map overlay: show only done or to-do pins */
+  const [status, setMapStatus] = useState<Status>("all");
   /** set list open on the Places tab (a pack id), e.g. "mystery" */
   const [list, setList] = useState<PackId | null>(null);
   const [data, setData] = useState<PlacesData>(EMPTY);
@@ -76,6 +79,14 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
     if (syncUrl) addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   }, [syncUrl]);
+
+  function togglePack(id: PackId) {
+    setEnabled((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
 
   function openLink(r: AppRoute) {
     setLink(r);
@@ -109,6 +120,26 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
   const visible = useMemo(() => all.filter((p) => enabled.has(p.pack)), [all, enabled]);
   // Lists (e.g. Mystery Guides) are ticked by hand: passing a start point is not finishing it.
   const matchable = useMemo(() => autoMatchable(all), [all]);
+  const mapPlaces = useMemo(
+    () =>
+      status === "all"
+        ? visible
+        : visible.filter((p) => (status === "done") === !!data.visited[p.id]),
+    [visible, status, data.visited]
+  );
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        PACKS.map((p) => [
+          p.id,
+          {
+            total: packs[p.id].length,
+            done: packs[p.id].filter((x) => data.visited[x.id]).length,
+          },
+        ])
+      ) as Record<PackId, { total: number; done: number }>,
+    [packs, data.visited]
+  );
   const selectedPlace = all.find((p) => p.id === selected);
   const listPack = PACKS.find((p) => p.id === list && p.kind === "list");
 
@@ -183,7 +214,7 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
       <div className="relative min-h-0 flex-1">
         <div className={tab === "map" ? "h-full" : "hidden"}>
           <MapView
-            places={visible}
+            places={mapPlaces}
             visited={data.visited}
             theme={data.theme}
             detail={data.detail as Detail}
@@ -191,13 +222,23 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
             focus={selectedPlace}
             onSelect={setSelected}
           />
-          <button
-            type="button"
-            onClick={() => locate(true)}
-            className="absolute left-3 top-3 min-h-11 rounded-xl bg-white px-3 text-sm font-bold shadow ring-1 ring-slate-300 focus-visible:outline-2 focus-visible:outline-emerald-700"
-          >
-            I'm here
-          </button>
+          <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-2">
+            <button
+              type="button"
+              onClick={() => locate(true)}
+              className="min-h-11 rounded-xl bg-white px-3 text-sm font-bold shadow ring-1 ring-slate-300 focus-visible:outline-2 focus-visible:outline-emerald-700"
+            >
+              I'm here
+            </button>
+            <MapFilters
+              enabled={enabled}
+              counts={counts}
+              status={status}
+              onToggle={togglePack}
+              onAll={(on) => setEnabled(on ? new Set(PACKS.map((p) => p.id)) : new Set())}
+              onStatus={setMapStatus}
+            />
+          </div>
           {selectedPlace && (
             <PlaceSheet
               place={selectedPlace}
@@ -223,13 +264,7 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
                   places={packs[listPack.id]}
                   visited={data.visited}
                   onMap={enabled.has(listPack.id)}
-                  onToggleOnMap={() =>
-                    setEnabled((prev) => {
-                      const next = new Set(prev);
-                      next.has(listPack.id) ? next.delete(listPack.id) : next.add(listPack.id);
-                      return next;
-                    })
-                  }
+                  onToggleOnMap={() => togglePack(listPack.id)}
                   onToggleVisit={toggleVisit}
                   onShow={showOnMap}
                   onBack={() => setList(null)}
@@ -245,13 +280,7 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
                   enabled={enabled}
                   visited={data.visited}
                   from={data.home}
-                  onTogglePack={(id) =>
-                    setEnabled((prev) => {
-                      const next = new Set(prev);
-                      next.has(id) ? next.delete(id) : next.add(id);
-                      return next;
-                    })
-                  }
+                  onTogglePack={togglePack}
                   onToggleVisit={toggleVisit}
                   onLocate={() => locate()}
                 />

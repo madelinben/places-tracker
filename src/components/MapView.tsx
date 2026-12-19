@@ -143,11 +143,17 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
           paint: { "circle-radius": 4, "circle-color": "#ffffff" },
         });
         // Status for tests: how many guide pins the map has actually drawn in view
+        let idles = 0;
         map.on("idle", () => {
-          if (el.current && map)
-            el.current.dataset.guidesRendered = String(
-              new Set(map.queryRenderedFeatures({ layers: ["pt-guides"] }).map((f) => f.properties?.id)).size
-            );
+          if (!el.current || !map) return;
+          const ids = (list: { properties?: Record<string, unknown> | null }[]) =>
+            String(new Set(list.map((f) => f.properties?.id)).size);
+          const d = el.current.dataset;
+          d.mapIdles = String(++idles);
+          d.guidesRendered = ids(map.queryRenderedFeatures({ layers: ["pt-guides"] }));
+          d.guidesInSource = ids(map.querySourceFeatures("pt-guides"));
+          d.pinsRendered = ids(map.queryRenderedFeatures({ layers: ["pt-pins", "pt-clusters"] }));
+          d.mapView = `${map.getZoom().toFixed(1)}@${map.getCenter().lng.toFixed(1)},${map.getCenter().lat.toFixed(1)} ${map.getCanvas().width}x${map.getCanvas().height}`;
         });
         map.on("click", "pt-guides", (e) => {
           const id = e.features?.[0]?.properties?.id;
@@ -190,6 +196,7 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
     const guides = places.filter(isList);
     map?.getSource<GeoJSONSource>("pt-guides")?.setData(toGeoJson(guides, visited));
     if (el.current) {
+      el.current.dataset.pins = String(places.length - guides.length);
       el.current.dataset.guides = String(guides.length);
       el.current.dataset.guidesDone = String(guides.filter((p) => visited[p.id]).length);
     }
