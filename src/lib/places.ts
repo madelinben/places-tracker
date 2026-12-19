@@ -31,10 +31,25 @@ export interface Place extends LatLng {
   url?: string;
   /** extra line, e.g. a list item's start point */
   detail?: string;
+  /** cover image path on the list's image host, see coverUrl */
+  image?: string;
+}
+
+const COVER_HOST = "https://cdn.shopify.com/s/files/1/0560/9363/8840/";
+
+/** Front cover, scaled by the image host to `width` px. Linked from the shop, not stored here. */
+export function coverUrl(image: string, width = 320): string {
+  return `${COVER_HOST}${image}${image.includes("?") ? "&" : "?"}width=${width}`;
+}
+
+/** "Chester: The Missing 9th Legion" -> city and title (title empty when there is no colon). */
+export function splitName(name: string): { city: string; title: string } {
+  const i = name.indexOf(": ");
+  return i < 0 ? { city: name, title: "" } : { city: name.slice(0, i), title: name.slice(i + 2) };
 }
 
 // data/*.json rows: [osmId, name, lat, lng, website?, detail?]
-type Row = [string, string, number, number, string?, string?];
+type Row = [string, string, number, number, string?, string?, string?];
 
 const loaders: Record<PackId, () => Promise<{ default: (string | number)[][] }>> = {
   nt: () => import("../data/nt.json"),
@@ -47,7 +62,7 @@ const loaders: Record<PackId, () => Promise<{ default: (string | number)[][] }>>
 
 export async function loadPack(pack: PackId): Promise<Place[]> {
   const { default: rows } = await loaders[pack]();
-  return (rows as Row[]).map(([id, name, lat, lng, url, detail]) => ({
+  return (rows as Row[]).map(([id, name, lat, lng, url, detail, image]) => ({
     id: `${pack}:${id}`,
     pack,
     name,
@@ -55,5 +70,6 @@ export async function loadPack(pack: PackId): Promise<Place[]> {
     lng,
     url: url || undefined,
     detail,
+    image,
   }));
 }

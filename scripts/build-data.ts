@@ -1,4 +1,4 @@
-// Snapshots UK place packs into src/data/<pack>.json as [id, name, lat, lng, website?, detail?] rows.
+// Snapshots UK place packs into src/data/<pack>.json as [id, name, lat, lng, website?, detail?, image?] rows.
 // nt, eh: Wikidata (CC0) + OpenStreetMap (Overpass, ODbL). museum: Wikidata. town: OSM.
 // rhs, mystery: curated.
 // Run: pnpm data:update  (optionally with pack ids: node scripts/build-data.ts nt eh)
@@ -126,8 +126,46 @@ const RHS: Row[] = [
 
 // Mystery Guides (mysteryguides.co.uk): one book per walk; the pin is the start point printed on
 // each product page. Coordinates are hand-placed at that landmark (approximate).
+// The 7th column is the front cover's path on the shop's image host. Covers are linked, never copied.
+const COVERS: Record<string, string> = {
+  bath: "files/Bath_TreasureHunt_FrontCoverfinal.png?v=1777974153",
+  birmingham: "files/Birmingham_TreasureHunt_FrontCover-Copy.png?v=1697815151",
+  brighton: "files/BrightoncoverFINAL_9f5cae31-1e94-4c89-8ef2-395c7309b694.png?v=1777974207",
+  bristol: "files/Bristol_FrontCover-March2026-Copy_b89b39a2-e97b-4fe8-98f6-6e4efe5c4206.png?v=1777974182",
+  cambridge: "files/Cambridge_TreasureHunt_FrontCover-Copy_2.png?v=1697815237",
+  canterbury: "files/Canterbury_TreasureHunt_FrontCover-Copy.png?v=1729598591",
+  cardiff: "files/Cardiff_TreasureHunt_FrontCover-Copy.png?v=1688550647",
+  chester: "files/Chester_CROPPED.png?v=1689693053",
+  edinburgh: "products/Edinburgh_TreasureHunt_FrontCover_f39a15a9-e92e-4c11-80c1-5f4bbd1bbe3b.png?v=1666704683",
+  exeter: "files/9781738422050-min.png?v=1723018735",
+  glasgow: "files/Glasgow_TreasureHunt_FrontCover-purple-Copy.png?v=1715855016",
+  hull: "files/sharedimage_1.png?v=1760599832",
+  leeds: "files/Leeds_TreasureHunt_FrontCover-Copy_2.png?v=1697815102",
+  leicester: "files/Leicester_TreasureHunt_FrontCover-Copy-min.png?v=1722854889",
+  lincoln: "files/LincolnFinalcropped.png?v=1756310977",
+  liverpool: "files/Liverpool_TreasureHunt_FrontCover-Copy_2.png?v=1697815278",
+  londoncity: "files/London_TreasureHunt_FrontCover-Copy.png?v=1699023685",
+  londontower: "files/9781068515125.png?v=1745912012",
+  londonfleetstreet: "files/CityOfLondon_TreasureHunt_FrontCover.png?v=1764672098",
+  londonwestend: "files/LondonWestEndcompressed.png?v=1790076630",
+  manchester: "files/Manchester-min_4ff7efcb-7c99-407a-98cf-71eb400ae68a.png?v=1777974025",
+  newcastle: "files/Newcastle_TreasureHunt_FrontCover.png?v=1777973979",
+  norwich: "files/Norwich_TreasureHunt_FrontCover.png?v=1709754039",
+  nottingham: "files/Nottingham_TreasureHunt_FrontCover-Copy_2.png?v=1697815354",
+  oxford: "files/Oxford_TreasureHunt_FrontCover-HolyGrail_edc0288a-6018-4978-b0a8-f42a84d42c96.png?v=1777974117",
+  plymouth: "files/9781738422067-min.png?v=1719934555",
+  portsmouth: "files/Portsmouth_TreasureHunt_FrontCover_nobg.png?v=1762956342",
+  reading: "files/Reading_TreasureHunt_FrontCover-Copy.png?v=1790928014",
+  sheffield: "files/Sheffield_TreasureHunt_FrontCover-Copy.png?v=1697190453",
+  shrewsbury: "files/Shrewsbury.webp?v=1782799758",
+  southampton: "files/Southampton_TreasureHunt_FrontCover-Copy_2.png?v=1697815397",
+  stratford: "files/Stratford_TreasureHunt_FrontCover-Copy.png?v=1697815429",
+  winchester: "products/Winchester_TreasureHunt_FrontCover_nobgcrop.png?v=1666337576",
+  windsor: "files/9781068515101-min_1.png?v=1726750315",
+  york: "files/York_front_website-Copy.png?v=1792152958",
+};
 const mg = (slug: string, city: string, title: string, lat: number, lng: number, start: string): Row => [
-  slug, `${city}: ${title}`, lat, lng, `https://www.mysteryguides.co.uk/products/${slug}`, `Starts at ${start}`,
+  slug, `${city}: ${title}`, lat, lng, `https://www.mysteryguides.co.uk/products/${slug}`, `Starts at ${start}`, COVERS[slug],
 ];
 const MYSTERY: Row[] = [
   mg("bath", "Bath", "The Prince's Stolen Statue", 51.3815, -2.359, "Bath Abbey"),

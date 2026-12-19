@@ -45,15 +45,20 @@ test("ticking a place marks it visited", async ({ page }) => {
 });
 
 test("turning a pack off hides its places from the list", async ({ page }) => {
-  await expectDone(page, "Mystery Guides", 0);
-  const search = page.getByRole("searchbox", { name: "Search places" });
-  await search.fill("Chester:");
-  await expect(page.getByText(CHESTER)).toBeVisible();
+  await expectDone(page, "National Trust", 0);
+  await page.getByRole("searchbox", { name: "Search places" }).fill("Little Moreton");
+  const hall = page.getByText("Little Moreton Hall", { exact: true });
+  await expect(hall).toBeVisible();
+  await packCard(page, "National Trust").click();
+  await expect(packCard(page, "National Trust")).toHaveAttribute("aria-pressed", "false");
+  await expect(hall).toHaveCount(0);
+  await packCard(page, "National Trust").click();
+  await expect(hall).toBeVisible();
+});
+
+test("a list card opens the list instead of switching the pack on or off", async ({ page }) => {
   await packCard(page, "Mystery Guides").click();
-  await expect(packCard(page, "Mystery Guides")).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText(CHESTER)).toHaveCount(0);
-  await packCard(page, "Mystery Guides").click();
-  await expect(page.getByText(CHESTER)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mystery Guides list" })).toBeVisible();
 });
 
 test("Where next? sorts by distance from the device", async ({ page }) => {

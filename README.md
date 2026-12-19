@@ -15,6 +15,32 @@ Mobile-first single-page map and checklist of UK places you have visited.
 
 Not affiliated with the National Trust, English Heritage, the RHS or Mystery Guides.
 
+## Links
+
+The standalone site keeps the view in the URL, so any screen can be bookmarked or shared
+(hosts opt in with `<PlacesTrackerApp syncUrl />`, so their own router is left alone):
+
+| Link | Opens |
+|---|---|
+| `#/map`, `#/places`, `#/trip`, `#/import` | that tab |
+| `#/places?q=Chester` | Places, searching for Chester |
+| `#/trip?from=London&to=Chester` | Trip with both towns filled in |
+| `#/list/mystery` | Places, with the Mystery Guides list open (covers to tick off) |
+| `#/place/mystery%3Achester` | the map at that place, with its sheet open (the Share button copies this link) |
+
+## Importing and keeping up to date
+
+Google Maps Timeline is stored on the phone, with no API or web access, so imports start on the phone:
+
+1. Import tab → pick Android, iPhone or Computer for the right steps. Android gets a link that opens Timeline in
+   the Google Maps app; iPhone gets one that opens Google Maps. The export screen itself has no link:
+   Android: Settings → Location → Location services → Timeline → Export Timeline data.
+   iPhone: Google Maps → profile picture → Settings → Personal content → Export Timeline data.
+2. Choose the saved `Timeline.json`, check the preview, Add them.
+3. To update, export again and import the whole file: already-ticked places are skipped, hand-set dates are kept and
+   nothing is unticked. The Import tab shows the last import and how far it covers; 30 days on, a reminder appears.
+4. Other devices: Download backup, then Restore backup there.
+
 ## Data
 
 `pnpm data:update` snapshots each pack into `src/data/*.json` (`[id, name, lat, lng, website?]`):
@@ -26,6 +52,12 @@ Not affiliated with the National Trust, English Heritage, the RHS or Mystery Gui
 | Towns and cities | OpenStreetMap: city, or town with population of 60,000+ |
 | RHS gardens | curated list of the five RHS gardens |
 | Mystery Guides | curated: title and start point from each mysteryguides.co.uk product page; pins hand-placed (approximate) |
+
+Open a list from its card on the Places tab: each guide is a cover with its start point, a tick and a Show on map
+button. Completed guides get a ticked pin on the map; the rest get a magnifying-glass pin. Lists are never ticked
+by imports or "I'm here". Covers are linked from the shop's own image host (nothing is copied into this repo); if one
+cannot load, a plain tile stands in. The pin icon is drawn in code (`src/lib/guideIcon.ts`): the Mystery Guides site
+has no logo image to use.
 
 To add another list, give it a `kind: "list"` entry in `PACKS` (`src/lib/places.ts`), a loader, and a
 curated block in `scripts/build-data.ts`. Rows can carry a 6th `detail` field (shown under the name).

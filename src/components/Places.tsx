@@ -1,4 +1,4 @@
-import { Check, Circle, LocateFixed } from "lucide-react";
+import { Check, Circle, LocateFixed, MapPin } from "lucide-react";
 import { useState } from "react";
 import { haversineKm, type LatLng } from "../lib/geo.ts";
 import { isList, PACKS, type PackId, type Place } from "../lib/places.ts";
@@ -13,6 +13,12 @@ interface Props {
   onTogglePack: (id: PackId) => void;
   onToggleVisit: (place: Place) => void;
   onLocate: () => void;
+  /** open a place on the map */
+  onShow: (place: Place) => void;
+  /** open a set list (kind "list") as covers to tick off */
+  onOpenList: (id: PackId) => void;
+  /** starting search, e.g. from a #/places?q= link */
+  initialQuery?: string;
 }
 
 const PAGE = 60;
@@ -25,8 +31,11 @@ export function Places({
   onTogglePack,
   onToggleVisit,
   onLocate,
+  onShow,
+  onOpenList,
+  initialQuery = "",
 }: Props) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
   const [unvisitedOnly, setUnvisitedOnly] = useState(true);
   const [shown, setShown] = useState(PAGE);
 
@@ -55,9 +64,11 @@ export function Places({
                 <li key={pack.id}>
                   <button
                     type="button"
-                    aria-pressed={enabled.has(pack.id)}
-                    onClick={() => onTogglePack(pack.id)}
-                    className={`${card} w-full text-left focus-visible:outline-2 focus-visible:outline-emerald-700 ${enabled.has(pack.id) ? "" : "opacity-50"}`}
+                    aria-pressed={pack.kind === "list" ? undefined : enabled.has(pack.id)}
+                    onClick={() =>
+                      pack.kind === "list" ? onOpenList(pack.id) : onTogglePack(pack.id)
+                    }
+                    className={`${card} w-full text-left focus-visible:outline-2 focus-visible:outline-emerald-700 ${pack.kind === "list" || enabled.has(pack.id) ? "" : "opacity-50"}`}
                   >
                     <span className="flex items-baseline justify-between text-sm font-bold text-slate-900">
                       {pack.label}
@@ -78,6 +89,11 @@ export function Places({
                         style={{ width: `${pct}%`, background: pack.colour }}
                       />
                     </span>
+                    {pack.kind === "list" && (
+                      <span className="mt-2 block text-xs font-semibold text-slate-600">
+                        Open the list to see the covers and tick them off
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -157,6 +173,14 @@ export function Places({
                   {Math.round(km)} km
                 </span>
               )}
+              <button
+                type="button"
+                aria-label={`Show ${place.name} on the map`}
+                onClick={() => onShow(place)}
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+              >
+                <MapPin size={18} aria-hidden="true" />
+              </button>
             </li>
           );
         })}

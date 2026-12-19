@@ -1,13 +1,13 @@
 import { Images } from "lucide-react";
 import { useState } from "react";
 import type { Place } from "../lib/places.ts";
-import type { Visit } from "../lib/state.ts";
+import { type ImportSummary, newestDate, type Visit } from "../lib/state.ts";
 import { matchStops, type Stop } from "../lib/timeline.ts";
 import { card, primary } from "./ui.ts";
 
 interface Props {
   places: Place[];
-  onFound: (found: Map<string, Visit>) => void;
+  onFound: (found: Map<string, Visit>, summary: ImportSummary) => void;
 }
 
 /** Reads GPS and date from photo EXIF in the browser. Photos are never uploaded. */
@@ -32,7 +32,11 @@ export function PhotoImport({ places, onFound }: Props) {
       });
     }
     setStatus(`${stops.length} of ${files.length} photos had a location.`);
-    onFound(matchStops(stops, places, "photo"));
+    onFound(matchStops(stops, places, "photo"), {
+      via: "photo",
+      stops: stops.length,
+      upTo: newestDate(stops),
+    });
   }
 
   return (

@@ -11,11 +11,14 @@ interface Props {
   candidates: Place[];
   visited: PlacesData["visited"];
   onShow: (route: [LatLng, LatLng]) => void;
+  /** starting towns, e.g. from a #/trip?from=&to= link */
+  initialFrom?: string;
+  initialTo?: string;
 }
 
-export function Trip({ towns, candidates, visited, onShow }: Props) {
-  const [from, setFrom] = useState("London");
-  const [to, setTo] = useState("Chester");
+export function Trip({ towns, candidates, visited, onShow, initialFrom, initialTo }: Props) {
+  const [from, setFrom] = useState(initialFrom ?? "London");
+  const [to, setTo] = useState(initialTo ?? "Chester");
   const [corridor, setCorridor] = useState(15);
   const [max, setMax] = useState(8);
   const [showVisited, setShowVisited] = useState(false);

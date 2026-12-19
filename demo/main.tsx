@@ -17,7 +17,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
       </a>
     </header>
     <main className="min-h-0 flex-1">
-      <PlacesTrackerApp />
+      <PlacesTrackerApp syncUrl />
     </main>
   </div>
 );
