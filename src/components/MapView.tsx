@@ -152,11 +152,16 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
             String(new Set(list.map((f) => f.properties?.id)).size);
           const d = el.current.dataset;
           d.mapRenders = String(renders);
+          d.srcLoaded = `${map.isSourceLoaded("pt-guides")}/${map.isSourceLoaded("pt-places")}`;
+          d.layers = [map.getLayer("pt-guides") ? "g" : "-", map.getLayer("pt-pins") ? "p" : "-"].join("");
           d.guidesRendered = ids(map.queryRenderedFeatures({ layers: ["pt-guides"] }));
           d.guidesInSource = ids(map.querySourceFeatures("pt-guides"));
           d.pinsRendered = ids(map.queryRenderedFeatures({ layers: ["pt-pins", "pt-clusters"] }));
           d.mapView = `${map.getZoom().toFixed(1)}@${map.getCenter().lng.toFixed(1)},${map.getCenter().lat.toFixed(1)} ${map.getCanvas().width}x${map.getCanvas().height}`;
         };
+        map.on("error", (e) => {
+          if (el.current) el.current.dataset.mapError = String((e as { error?: Error }).error?.message ?? e).slice(0, 160);
+        });
         map.on("render", () => {
           renders++;
           if (timer === undefined) timer = setTimeout(report, 300);
