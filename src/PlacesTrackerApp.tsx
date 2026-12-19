@@ -277,10 +277,8 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
                   onShow={showOnMap}
                   onOpenList={setList}
                   packs={packs}
-                  enabled={enabled}
                   visited={data.visited}
                   from={data.home}
-                  onTogglePack={togglePack}
                   onToggleVisit={toggleVisit}
                   onLocate={() => locate()}
                 />

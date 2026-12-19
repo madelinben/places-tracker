@@ -1,4 +1,4 @@
-import { expect, hasWebGL, openTab, packCard, stubMapStyle, test } from "./fixtures.ts";
+import { expect, hasWebGL, openTab, stubMapStyle, test } from "./fixtures.ts";
 
 const filtersButton = (page: import("@playwright/test").Page) =>
   page.getByRole("button", { name: /^Filters/ });
@@ -43,17 +43,12 @@ test("All off and All on switch every kind of pin, and the badge counts what is 
   await expect(filtersButton(page)).not.toContainText(/\d/);
 });
 
-test("switching a kind off on the map also hides it from the Places list", async ({ page }) => {
+test("the map filters do not hide places you want to manage in the list", async ({ page }) => {
   await filtersButton(page).click();
   await panel(page).getByRole("button", { name: /^National Trust/ }).click();
-  await expect(panel(page).getByRole("button", { name: /^National Trust/ })).toHaveAttribute(
-    "aria-pressed",
-    "false"
-  );
   await openTab(page, "Places");
-  await expect(packCard(page, "National Trust")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("searchbox", { name: "Search places" }).fill("Little Moreton");
-  await expect(page.getByText("Little Moreton Hall", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Little Moreton Hall", { exact: true })).toBeVisible();
 });
 
 test("Done and To do show only ticked or unticked pins", async ({ page }) => {

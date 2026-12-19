@@ -12,7 +12,8 @@ test("every pack loads with a count, and lists sit under their own heading", asy
     await expectDone(page, label, 0);
   const lists = page.getByRole("region", { name: "Lists" });
   await expect(lists.getByRole("button", { name: /^Mystery Guides/ })).toContainText("0/35");
-  await expect(page.getByRole("region", { name: "Places" }).getByText("Mystery Guides")).toHaveCount(0);
+  // lists are not an organisation chip
+  await expect(page.getByRole("region", { name: "Organisation" }).getByText("Mystery Guides")).toHaveCount(0);
 });
 
 test("a Mystery Guide is found by city and shows where it starts", async ({ page }) => {
@@ -25,35 +26,56 @@ test("ticking a guide completes it, survives a reload, and can be undone", async
   await page.getByRole("searchbox", { name: "Search places" }).fill("Chester:");
   await page.getByRole("button", { name: `${CHESTER}: not completed` }).click();
   await expect(packCard(page, "Mystery Guides")).toContainText("1/35");
-  // "Not done" is on by default, so the ticked guide drops off the list
-  await expect(page.getByText(CHESTER)).toHaveCount(0);
+  // a ticked row stays where it is, so it can be unticked again
+  await expect(page.getByRole("button", { name: `${CHESTER}: completed` })).toBeVisible();
 
   await page.reload();
   await openTab(page, "Places");
   await expect(packCard(page, "Mystery Guides")).toContainText("1/35");
 
-  await page.getByRole("checkbox", { name: "Not done" }).uncheck();
   await page.getByRole("searchbox", { name: "Search places" }).fill("Chester:");
   await page.getByRole("button", { name: `${CHESTER}: completed` }).click();
   await expect(packCard(page, "Mystery Guides")).toContainText("0/35");
 });
 
-test("ticking a place marks it visited", async ({ page }) => {
+test("ticking a place marks it visited and shows when", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search places" }).fill("Little Moreton Hall");
   await page.getByRole("button", { name: "Little Moreton Hall: not visited" }).click();
   await expectDone(page, "National Trust", 1);
+  await expect(page.getByRole("button", { name: "Little Moreton Hall: visited" })).toContainText(/Visited \d+ \w+ \d{4}/);
 });
 
-test("turning a pack off hides its places from the list", async ({ page }) => {
-  await expectDone(page, "National Trust", 0);
+test("choosing an organisation shows only its places, with its own progress", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search places" }).fill("Little Moreton");
   const hall = page.getByText("Little Moreton Hall", { exact: true });
   await expect(hall).toBeVisible();
-  await packCard(page, "National Trust").click();
-  await expect(packCard(page, "National Trust")).toHaveAttribute("aria-pressed", "false");
+
+  await packCard(page, "RHS Gardens").click();
+  await expect(packCard(page, "RHS Gardens")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "RHS Gardens" })).toBeVisible();
   await expect(hall).toHaveCount(0);
+  await expect(page.getByRole("searchbox", { name: "Search places" })).toHaveAttribute("placeholder", "Search RHS Gardens");
+
   await packCard(page, "National Trust").click();
   await expect(hall).toBeVisible();
+  await expect(page.getByTestId("scope-progress")).toContainText(/^0 of [1-9]\d* visited/);
+});
+
+test("Visited and To do split the list, and Clear empties the search", async ({ page }) => {
+  await packCard(page, "National Trust").click();
+  const search = page.getByRole("searchbox", { name: "Search places" });
+  await search.fill("Little Moreton Hall");
+  await page.getByRole("button", { name: "Little Moreton Hall: not visited" }).click();
+
+  const show = page.getByRole("group", { name: "Show" });
+  await show.getByRole("button", { name: "Visited" }).click();
+  await expect(page.getByText("Little Moreton Hall", { exact: true })).toBeVisible();
+  await show.getByRole("button", { name: "To do" }).click();
+  await expect(page.getByText("Little Moreton Hall", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/No places match/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
 });
 
 test("a list card opens the list instead of switching the pack on or off", async ({ page }) => {
