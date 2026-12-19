@@ -123,13 +123,13 @@ test("every guide is a pin on the map, and completed ones are marked", async ({ 
   await expect(map).toHaveAttribute("data-guides-done", "1");
   // The map has drawn them: UK-wide view, so nearly all 35 are in frame (not just loaded)
   // On failure the received object shows what the map is doing (idles, features in source, in view)
-  await expect
-    .poll(
-      async () => {
-        const d = await map.evaluate((el) => ({ ...(el as HTMLElement).dataset }));
-        return { ok: Number(d.guidesRendered ?? 0) >= 30, ...d };
-      },
-      { timeout: 20_000 }
-    )
-    .toMatchObject({ ok: true });
+  const read = () => map.evaluate((el) => ({ ...(el as HTMLElement).dataset }));
+  const deadline = Date.now() + 20_000;
+  let d = await read();
+  while (Number(d.guidesRendered ?? 0) < 30 && Date.now() < deadline) {
+    await page.waitForTimeout(500);
+    d = await read();
+  }
+  // A failure prints the map's own diagnostics (idles, features in source, in view)
+  expect(Number(d.guidesRendered ?? 0), `map diagnostics: ${JSON.stringify(d)}`).toBeGreaterThanOrEqual(30);
 });
