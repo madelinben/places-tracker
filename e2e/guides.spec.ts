@@ -96,7 +96,9 @@ test("when a cover cannot load, the tile still works", async ({ page }) => {
   // serveCovers is not used: every outside request, covers included, is refused
   await page.goto("./#/list/mystery");
   const list = page.getByRole("region", { name: "Mystery Guides list" });
-  await expect(list.getByTestId("cover-fallback")).toHaveCount(35);
+  // Covers load lazily, so only the tiles on screen have tried (and failed) so far
+  await expect(list.getByTestId("cover-fallback").first()).toBeVisible();
+  await expect(list.getByRole("img")).toHaveCount(35 - (await list.getByTestId("cover-fallback").count()));
   await list.getByRole("button", { name: "Chester: The Missing 9th Legion: not completed" }).click();
   await expect(list.getByTestId("guide-count")).toHaveText("1 of 35 completed");
 });
