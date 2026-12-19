@@ -15,6 +15,8 @@ interface Props {
   onLocate: () => void;
   /** open a place on the map */
   onShow: (place: Place) => void;
+  /** open a set list (kind "list") as covers to tick off */
+  onOpenList: (id: PackId) => void;
   /** starting search, e.g. from a #/places?q= link */
   initialQuery?: string;
 }
@@ -30,6 +32,7 @@ export function Places({
   onToggleVisit,
   onLocate,
   onShow,
+  onOpenList,
   initialQuery = "",
 }: Props) {
   const [q, setQ] = useState(initialQuery);
@@ -61,9 +64,11 @@ export function Places({
                 <li key={pack.id}>
                   <button
                     type="button"
-                    aria-pressed={enabled.has(pack.id)}
-                    onClick={() => onTogglePack(pack.id)}
-                    className={`${card} w-full text-left focus-visible:outline-2 focus-visible:outline-emerald-700 ${enabled.has(pack.id) ? "" : "opacity-50"}`}
+                    aria-pressed={pack.kind === "list" ? undefined : enabled.has(pack.id)}
+                    onClick={() =>
+                      pack.kind === "list" ? onOpenList(pack.id) : onTogglePack(pack.id)
+                    }
+                    className={`${card} w-full text-left focus-visible:outline-2 focus-visible:outline-emerald-700 ${pack.kind === "list" || enabled.has(pack.id) ? "" : "opacity-50"}`}
                   >
                     <span className="flex items-baseline justify-between text-sm font-bold text-slate-900">
                       {pack.label}
@@ -84,6 +89,11 @@ export function Places({
                         style={{ width: `${pct}%`, background: pack.colour }}
                       />
                     </span>
+                    {pack.kind === "list" && (
+                      <span className="mt-2 block text-xs font-semibold text-slate-600">
+                        Open the list to see the covers and tick them off
+                      </span>
+                    )}
                   </button>
                 </li>
               );

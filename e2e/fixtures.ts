@@ -62,3 +62,35 @@ export async function noSidewaysScroll(page: Page) {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** 1x1 PNG served for cover images, so tests do not depend on the shop's image host. */
+export const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+export async function serveCovers(page: Page) {
+  await page.route(/^https:\/\/cdn\.shopify\.com\//, (route) =>
+    route.fulfill({ contentType: "image/png", body: PNG })
+  );
+}
+
+/** A style with nothing in it: lets the map finish loading without any outside request. */
+export async function stubMapStyle(page: Page) {
+  await page.route(/^https:\/\/tiles\.openfreemap\.org\/styles\//, (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        version: 8,
+        name: "stub",
+        sources: {},
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        layers: [{ id: "background", type: "background", paint: { "background-color": "#f5f5f5" } }],
+      }),
+    })
+  );
+}
+
+export async function hasWebGL(page: Page) {
+  return page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+}

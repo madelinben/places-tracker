@@ -33,6 +33,14 @@ test("switching tabs updates the link, and Back goes to the previous tab", async
   await current(page, "Places");
 });
 
+test("a list link opens the list of covers", async ({ page }) => {
+  await page.goto("./#/list/mystery");
+  await current(page, "Places");
+  await expect(page.getByRole("region", { name: "Mystery Guides list" })).toBeVisible();
+  await page.goto("./#/list/nothing");
+  await expect(page.getByRole("region", { name: /list$/ })).toHaveCount(0);
+});
+
 test("a search link opens Places with the search filled in", async ({ page }) => {
   await page.goto("./#/places?q=Chester%3A");
   await expect(page.getByRole("searchbox", { name: "Search places" })).toHaveValue("Chester:");

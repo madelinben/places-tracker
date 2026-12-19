@@ -1,6 +1,7 @@
 import { Database, List, Map as MapIcon, RefreshCw, Route, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DataTab } from "./components/DataTab.tsx";
+import { GuideList } from "./components/GuideList.tsx";
 import { MapView } from "./components/MapView.tsx";
 import { PlaceSheet } from "./components/PlaceSheet.tsx";
 import { Places } from "./components/Places.tsx";
@@ -44,6 +45,8 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
   /** last deep link opened: seeds the Places search and Trip towns */
   const [link, setLink] = useState<AppRoute>({ tab: "map" });
   const [hideReminder, setHideReminder] = useState(false);
+  /** set list open on the Places tab (a pack id), e.g. "mystery" */
+  const [list, setList] = useState<PackId | null>(null);
   const [data, setData] = useState<PlacesData>(EMPTY);
   const [ready, setReady] = useState(false);
   const [packs, setPacks] = useState<Record<PackId, Place[]>>({
@@ -78,23 +81,36 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
     setLink(r);
     setTab(r.tab);
     setSelected(r.place ?? null);
+    setList(PACKS.find((p) => p.id === r.list && p.kind === "list")?.id ?? null);
+  }
+
+  /** Show a place on the map, turning its pack on first if it was hidden. */
+  function showOnMap(place: Place) {
+    setEnabled((prev) => (prev.has(place.pack) ? prev : new Set(prev).add(place.pack)));
+    setSelected(place.id);
+    setTab("map");
   }
 
   // Keep the URL in step with what is on screen, so it can be shared or bookmarked.
   useEffect(() => {
     if (!syncUrl || !ready) return;
-    const hash = routeHash({ tab, place: tab === "map" ? (selected ?? undefined) : undefined });
+    const hash = routeHash({
+      tab,
+      place: tab === "map" ? (selected ?? undefined) : undefined,
+      list: tab === "places" ? (list ?? undefined) : undefined,
+    });
     if (samePath(location.hash, hash)) return;
     // First load with no link: name the view without adding a Back step
     if (!location.hash) history.replaceState(null, "", hash);
     else history.pushState(null, "", hash);
-  }, [syncUrl, ready, tab, selected]);
+  }, [syncUrl, ready, tab, selected, list]);
 
   const all = useMemo(() => PACKS.flatMap((p) => packs[p.id]), [packs]);
   const visible = useMemo(() => all.filter((p) => enabled.has(p.pack)), [all, enabled]);
   // Lists (e.g. Mystery Guides) are ticked by hand: passing a start point is not finishing it.
   const matchable = useMemo(() => autoMatchable(all), [all]);
   const selectedPlace = all.find((p) => p.id === selected);
+  const listPack = PACKS.find((p) => p.id === list && p.kind === "list");
 
   const update = (next: PlacesData) => {
     setData(next);
@@ -199,14 +215,32 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
         {tab !== "map" && (
           <div className="h-full overflow-y-auto">
             <div className="mx-auto max-w-2xl p-4">
-              {tab === "places" && (
+              {tab === "places" && listPack && (
+                <GuideList
+                  label={listPack.label}
+                  colour={listPack.colour}
+                  packId={listPack.id}
+                  places={packs[listPack.id]}
+                  visited={data.visited}
+                  onMap={enabled.has(listPack.id)}
+                  onToggleOnMap={() =>
+                    setEnabled((prev) => {
+                      const next = new Set(prev);
+                      next.has(listPack.id) ? next.delete(listPack.id) : next.add(listPack.id);
+                      return next;
+                    })
+                  }
+                  onToggleVisit={toggleVisit}
+                  onShow={showOnMap}
+                  onBack={() => setList(null)}
+                />
+              )}
+              {tab === "places" && !listPack && (
                 <Places
                   key={link.q ?? ""}
                   initialQuery={link.q}
-                  onShow={(place) => {
-                    setSelected(place.id);
-                    setTab("map");
-                  }}
+                  onShow={showOnMap}
+                  onOpenList={setList}
                   packs={packs}
                   enabled={enabled}
                   visited={data.visited}
@@ -261,7 +295,10 @@ export function PlacesTrackerApp({ beforeExport, syncUrl = false }: AppProps) {
             key={id}
             type="button"
             aria-current={tab === id ? "page" : undefined}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              setList(null);
+            }}
             className={`flex min-h-12 flex-col items-center justify-center rounded-xl text-xs font-extrabold transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-emerald-700 ${
               tab === id ? "bg-emerald-700 text-white" : "text-slate-700 hover:bg-slate-100"
             }`}

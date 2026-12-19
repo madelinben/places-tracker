@@ -2,7 +2,8 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "../lib/geo.ts";
 import { applyMapTheme, type Detail } from "../lib/mapTheme.ts";
-import { PACKS, type Place } from "../lib/places.ts";
+import { addGuidePins, GUIDE_PIN, GUIDE_PIN_DONE } from "../lib/guideIcon.ts";
+import { isList, PACKS, type Place } from "../lib/places.ts";
 import type { PlacesData } from "../lib/state.ts";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
@@ -24,6 +25,9 @@ async function loadMaplibre() {
   await import("maplibre-gl/dist/maplibre-gl.css");
   return maplibregl;
 }
+
+const GUIDE_COLOUR = COLOUR.mystery ?? "#00838f";
+const GUIDE_DONE_COLOUR = "#1b7f3b";
 
 function toGeoJson(places: Place[], visited: PlacesData["visited"]) {
   return {
@@ -66,6 +70,8 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
           clusterRadius: 36,
           clusterMaxZoom: 10,
         });
+        // List items (guides) are few and each one matters: no clustering, own pin icon
+        map.addSource("pt-guides", { type: "geojson", data: toGeoJson([], {}) });
         map.addSource("pt-route", {
           type: "geojson",
           data: { type: "FeatureCollection", features: [] },
@@ -117,6 +123,38 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
             "circle-stroke-width": 3,
           },
         });
+        const pins = addGuidePins(map, GUIDE_COLOUR, GUIDE_DONE_COLOUR);
+        map.addLayer(
+          pins
+            ? {
+                id: "pt-guides",
+                type: "symbol",
+                source: "pt-guides",
+                layout: {
+                  "icon-image": ["case", ["==", ["get", "visited"], 1], GUIDE_PIN_DONE, GUIDE_PIN],
+                  "icon-anchor": "bottom",
+                  "icon-allow-overlap": true,
+                  "icon-ignore-placement": true,
+                },
+              }
+            : {
+                id: "pt-guides",
+                type: "circle",
+                source: "pt-guides",
+                paint: {
+                  "circle-radius": 9,
+                  "circle-color": ["case", ["==", ["get", "visited"], 1], GUIDE_DONE_COLOUR, GUIDE_COLOUR],
+                  "circle-stroke-color": "#ffffff",
+                  "circle-stroke-width": 3,
+                },
+              }
+        );
+        // Status for tests and debugging: the pin style used by the guides layer
+        if (el.current) el.current.dataset.guideLayer = pins ? "icon" : "circle";
+        map.on("click", "pt-guides", (e) => {
+          const id = e.features?.[0]?.properties?.id;
+          if (typeof id === "string") onSelectRef.current(id);
+        });
         map.on("click", "pt-pins", (e) => {
           const id = e.features?.[0]?.properties?.id;
           if (typeof id === "string") onSelectRef.current(id);
@@ -124,7 +162,7 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
         map.on("click", "pt-clusters", (e) => {
           map?.easeTo({ center: e.lngLat, zoom: (map.getZoom() ?? 5) + 2 });
         });
-        for (const l of ["pt-pins", "pt-clusters"]) {
+        for (const l of ["pt-pins", "pt-clusters", "pt-guides"]) {
           map.on("mouseenter", l, () => {
             if (map) map.getCanvas().style.cursor = "pointer";
           });
@@ -148,8 +186,15 @@ export function MapView({ places, visited, theme, detail, route, focus, onSelect
   }, [ready, theme, detail]);
 
   useEffect(() => {
-    if (ready)
-      mapRef.current?.getSource<GeoJSONSource>("pt-places")?.setData(toGeoJson(places, visited));
+    if (!ready) return;
+    const map = mapRef.current;
+    map?.getSource<GeoJSONSource>("pt-places")?.setData(toGeoJson(places.filter((p) => !isList(p)), visited));
+    const guides = places.filter(isList);
+    map?.getSource<GeoJSONSource>("pt-guides")?.setData(toGeoJson(guides, visited));
+    if (el.current) {
+      el.current.dataset.guides = String(guides.length);
+      el.current.dataset.guidesDone = String(guides.filter((p) => visited[p.id]).length);
+    }
   }, [ready, places, visited]);
 
   useEffect(() => {

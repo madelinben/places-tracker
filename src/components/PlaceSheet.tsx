@@ -2,6 +2,7 @@ import { Check, ExternalLink, Navigation, Share2, X } from "lucide-react";
 import { useState } from "react";
 import { isList, PACKS, type Place } from "../lib/places.ts";
 import type { Visit } from "../lib/state.ts";
+import { Cover } from "./Cover.tsx";
 import { ghost, primary } from "./ui.ts";
 
 interface Props {
@@ -23,7 +24,15 @@ export function PlaceSheet({ place, visit, onToggle, onClose, shareUrl }: Props)
       className="absolute inset-x-0 bottom-0 z-10 rounded-t-3xl bg-white p-4 shadow-2xl ring-1 ring-slate-200"
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        {place.image && (
+          <Cover
+            image={place.image}
+            label={place.name}
+            width={160}
+            className="h-24 w-[4.5rem] shrink-0 rounded-lg"
+          />
+        )}
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: pack?.colour }}>
             {pack?.label}
           </p>
